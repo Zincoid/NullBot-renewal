@@ -1,6 +1,6 @@
 # NullBot renewal
 
-基于 Java 27 与 Spring Boot 4 的 QQ 机器人，业务与协议解耦，自带 Web 控制台与外部插件系统。
+基于 Java 25 与 Spring Boot 4 的 QQ 机器人，业务与协议解耦，自带 Web 控制台与外部插件系统。
 
 当前版本：1.3.0 · [插件开发指南](PLUGIN.md) · [变更日志](CHANGELOG.md)
 
@@ -28,7 +28,7 @@
 
 ## 快速开始
 
-需要 JDK 27。
+需要 JDK 25。
 
 ```bash
 ./mvnw package
