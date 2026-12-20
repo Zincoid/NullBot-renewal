@@ -50,13 +50,7 @@ public class MemoryServiceImpl extends ServiceImpl<MemoryMapper, Memory> impleme
     @Override
     public Memory getEpisodic(String chatId) {
         requireChatId(chatId);
-        return lambdaQuery()
-                .eq(Memory::getChatId, chatId)
-                .eq(Memory::getType, MemoryType.EPISODIC)
-                .orderByDesc(Memory::getCreatedAt)
-                .orderByDesc(Memory::getId)
-                .last("LIMIT 1")
-                .one();
+        return queryEpisodic(chatId);
     }
 
     @Override
@@ -65,13 +59,7 @@ public class MemoryServiceImpl extends ServiceImpl<MemoryMapper, Memory> impleme
         if (content == null || content.isBlank())
             throw new MemoryException("Missing content");
         LocalDateTime now = LocalDateTime.now();
-        Memory existing = lambdaQuery()
-                .eq(Memory::getChatId, chatId)
-                .eq(Memory::getType, MemoryType.EPISODIC)
-                .orderByDesc(Memory::getCreatedAt)
-                .orderByDesc(Memory::getId)
-                .last("LIMIT 1")
-                .one();
+        Memory existing = queryEpisodic(chatId);
         if (existing != null) {
             existing.setContent(content);
             existing.setUpdatedAt(now);
@@ -101,43 +89,17 @@ public class MemoryServiceImpl extends ServiceImpl<MemoryMapper, Memory> impleme
 
     @Override
     public List<Memory> latestSemantic(String chatId, int limit) {
-        requireChatId(chatId);
-        int size = Math.clamp(limit, 1, MAX_SEMANTIC_LIMIT);
-        return lambdaQuery()
-                .eq(Memory::getChatId, chatId)
-                .eq(Memory::getType, MemoryType.SEMANTIC)
-                .orderByDesc(Memory::getCreatedAt)
-                .orderByDesc(Memory::getId)
-                .last("LIMIT " + size)
-                .list();
+        return querySemantic(chatId, null, Math.clamp(limit, 1, MAX_SEMANTIC_LIMIT));
     }
 
     @Override
     public List<Memory> listSemantic(String chatId) {
-        requireChatId(chatId);
-        return lambdaQuery()
-                .eq(Memory::getChatId, chatId)
-                .eq(Memory::getType, MemoryType.SEMANTIC)
-                .orderByDesc(Memory::getCreatedAt)
-                .orderByDesc(Memory::getId)
-                .last("LIMIT " + CONSOLE_SEMANTIC_LIMIT)
-                .list();
+        return querySemantic(chatId, null, CONSOLE_SEMANTIC_LIMIT);
     }
 
     @Override
     public List<Memory> searchSemantic(String chatId, String keyword, int limit) {
-        requireChatId(chatId);
-        if (keyword == null || keyword.isBlank())
-            return latestSemantic(chatId, limit);
-        int size = Math.clamp(limit, 1, MAX_SEMANTIC_LIMIT);
-        return lambdaQuery()
-                .eq(Memory::getChatId, chatId)
-                .eq(Memory::getType, MemoryType.SEMANTIC)
-                .like(Memory::getContent, keyword)
-                .orderByDesc(Memory::getCreatedAt)
-                .orderByDesc(Memory::getId)
-                .last("LIMIT " + size)
-                .list();
+        return querySemantic(chatId, keyword, Math.clamp(limit, 1, MAX_SEMANTIC_LIMIT));
     }
 
     @Override
@@ -201,6 +163,28 @@ public class MemoryServiceImpl extends ServiceImpl<MemoryMapper, Memory> impleme
     }
 
     // ════ Helpers ═════════════════
+
+    private Memory queryEpisodic(String chatId) {
+        return lambdaQuery()
+                .eq(Memory::getChatId, chatId)
+                .eq(Memory::getType, MemoryType.EPISODIC)
+                .orderByDesc(Memory::getCreatedAt)
+                .orderByDesc(Memory::getId)
+                .last("LIMIT 1")
+                .one();
+    }
+
+    private List<Memory> querySemantic(String chatId, String keyword, int limit) {
+        requireChatId(chatId);
+        return lambdaQuery()
+                .eq(Memory::getChatId, chatId)
+                .eq(Memory::getType, MemoryType.SEMANTIC)
+                .like(keyword != null && !keyword.isBlank(), Memory::getContent, keyword)
+                .orderByDesc(Memory::getCreatedAt)
+                .orderByDesc(Memory::getId)
+                .last("LIMIT " + limit)
+                .list();
+    }
 
     private Flags flags(String chatId) {
         ChatType type = ChatIds.type(chatId);

@@ -179,11 +179,7 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
 
     @Override
     public int remove(Collection<String> ids) {
-        if (ids == null || ids.isEmpty()) return 0;
-        List<String> distinct = ids.stream()
-                .filter(id -> id != null && !id.isBlank())
-                .distinct()
-                .toList();
+        List<String> distinct = distinctIds(ids);
         if (distinct.isEmpty()) return 0;
         int removed = baseMapper.deleteByIds(distinct);
         distinct.forEach(this::deleteAttachments);
@@ -207,6 +203,14 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
 
     // ════ Helpers ═════════════════
 
+    private static List<String> distinctIds(Collection<String> ids) {
+        if (ids == null) return List.of();
+        return ids.stream()
+                .filter(id -> id != null && !id.isBlank())
+                .distinct()
+                .toList();
+    }
+
     /**
      * 将消息从一种状态条件更新为另一种状态。
      * <p>Conditionally updates messages from one status to another.</p>
@@ -216,11 +220,7 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
      * @param to   the target status
      */
     private void updateStatus(Collection<String> ids, MessageStatus from, MessageStatus to) {
-        if (ids == null || ids.isEmpty()) return;
-        List<String> distinct = ids.stream()
-                .filter(id -> id != null && !id.isBlank())
-                .distinct()
-                .toList();
+        List<String> distinct = distinctIds(ids);
         if (distinct.isEmpty()) return;
         LambdaUpdateWrapper<Message> update = new LambdaUpdateWrapper<>();
         update.in(Message::getId, distinct)
