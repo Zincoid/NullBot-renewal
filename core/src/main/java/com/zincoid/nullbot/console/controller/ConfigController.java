@@ -4,8 +4,8 @@ import com.zincoid.nullbot.console.dto.ConfigUpdate;
 import com.zincoid.nullbot.console.dto.ConfigView;
 import com.zincoid.nullbot.console.exception.ConsoleException;
 import com.zincoid.nullbot.module.config.Conf;
+import com.zincoid.nullbot.module.config.ConfigException;
 import com.zincoid.nullbot.module.config.ConfigService;
-import com.zincoid.nullbot.platform.persistence.enums.Language;
 import com.zincoid.nullbot.platform.persistence.po.Config;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
@@ -21,7 +21,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -80,7 +79,11 @@ public class ConfigController {
     @PutMapping("/{key}")
     public ConfigView update(@PathVariable String key, @Valid @RequestBody ConfigUpdate body) {
         Conf conf = conf(key);
-        configService.update(conf, validate(conf, body.value()));
+        try {
+            configService.update(conf, body.value());
+        } catch (ConfigException e) {
+            throw new ConsoleException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
+        }
         return view(conf);
     }
 
@@ -109,39 +112,5 @@ public class ConfigController {
             if (conf.getKey().equalsIgnoreCase(raw) || conf.name().equalsIgnoreCase(raw))
                 return conf;
         throw new ConsoleException(HttpStatus.NOT_FOUND, "Unknown config key: " + raw);
-    }
-
-    private static String validate(Conf conf, String value) {
-        if (conf == Conf.DEFAULT_LANGUAGE) {
-            Language language = Language.fromLabel(value);
-            if (language != Language.ZH && language != Language.EN)
-                throw new ConsoleException(HttpStatus.BAD_REQUEST,
-                        "Invalid default_language: " + value);
-            return language.getLabel();
-        }
-        if (conf == Conf.MESSAGE_HISTORY_MAX_LENGTH
-                || conf == Conf.AI_CHAT_MAX_TOKENS
-                || conf == Conf.AI_CHAT_MAX_TOOL_CALLS
-                || conf == Conf.AI_COMPACT_OUTPUT_MAX_TOKENS
-                || conf == Conf.AI_COMPACT_INPUT_MAX_LENGTH)
-            return integer(value);
-        if (conf == Conf.AI_CMD_ACCESS_CHECK)
-            return bool(value);
-        return value;
-    }
-
-    private static String integer(String value) {
-        try {
-            Integer.parseInt(value);
-            return value;
-        } catch (NumberFormatException e) {
-            throw new ConsoleException(HttpStatus.BAD_REQUEST, "Invalid integer: " + value);
-        }
-    }
-
-    private static String bool(String value) {
-        if ("true".equalsIgnoreCase(value) || "false".equalsIgnoreCase(value))
-            return value.toLowerCase(Locale.ROOT);
-        throw new ConsoleException(HttpStatus.BAD_REQUEST, "Invalid boolean: " + value);
     }
 }

@@ -60,9 +60,8 @@ public class ConfigCmd implements Cmd {
             ctx.send(Text.CONFIG_RESET, conf.getKey());
             return;
         }
-        value = validate(ctx, conf, value);
         save(conf, value);
-        ctx.send(Text.CONFIG_UPDATED, conf.getKey(), display(ctx, conf, value));
+        ctx.send(Text.CONFIG_UPDATED, conf.getKey(), display(ctx, conf, configService.getString(conf)));
     }
 
     // ════ Helpers ═════════════════
@@ -92,14 +91,6 @@ public class ConfigCmd implements Cmd {
             if (conf.getKey().equalsIgnoreCase(raw) || conf.name().equalsIgnoreCase(raw))
                 return conf;
         throw ctx.warn(Text.CONFIG_UNKNOWN_KEY, raw);
-    }
-
-    private static String validate(CmdContext ctx, Conf conf, String value) {
-        if (conf != Conf.DEFAULT_LANGUAGE) return value;
-        Language language = Language.fromLabel(value);
-        if (language != Language.ZH && language != Language.EN)
-            throw ctx.warn(Text.CONFIG_INVALID_LANGUAGE, value);
-        return language.getLabel();
     }
 
     private static String display(CmdContext ctx, Conf conf, String value) {

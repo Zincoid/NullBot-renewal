@@ -35,20 +35,12 @@ public class ConfigServiceImpl extends ServiceImpl<ConfigMapper, Config> impleme
 
     @Override
     public int getInt(Conf conf) {
-        String raw = getString(conf);
-        try {
-            return Integer.parseInt(raw);
-        } catch (NumberFormatException e) {
-            throw new ConfigException("Malformed value: " + raw, e);
-        }
+        return conf.parseInt(getString(conf));
     }
 
     @Override
     public boolean getBool(Conf conf) {
-        String raw = getString(conf);
-        if ("true".equalsIgnoreCase(raw)) return true;
-        if ("false".equalsIgnoreCase(raw)) return false;
-        throw new ConfigException("Malformed value: " + raw);
+        return conf.parseBoolean(getString(conf));
     }
 
     // ════ Update ══════════════════
@@ -57,6 +49,7 @@ public class ConfigServiceImpl extends ServiceImpl<ConfigMapper, Config> impleme
     public void update(Conf conf, String value) {
         Config config = get(conf);
         if (config == null) throw new ConfigException("Config not found: " + conf.getKey());
+        value = conf.normalize(value);
         if (Objects.equals(value, config.getValue())) return;
         lambdaUpdate()
                 .eq(Config::getKey, conf.getKey())

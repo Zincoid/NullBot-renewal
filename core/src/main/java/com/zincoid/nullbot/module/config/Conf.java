@@ -37,4 +37,47 @@ public enum Conf {
         this.description = description;
         this.secret = secret;
     }
+
+    String normalize(String value) {
+        if (value == null) return null;
+        switch (this) {
+            case DEFAULT_LANGUAGE -> {
+                return requireEnum(value, "zh", "en");
+            }
+            case AI_CMD_ACCESS_CHECK -> {
+                return Boolean.toString(parseBoolean(value));
+            }
+            case AI_CHAT_MAX_TOOL_CALLS -> requireAtLeast(parseInt(value), 0);
+            case MESSAGE_HISTORY_MAX_LENGTH,
+                 AI_CHAT_MAX_TOKENS,
+                 AI_COMPACT_OUTPUT_MAX_TOKENS,
+                 AI_COMPACT_INPUT_MAX_LENGTH -> requireAtLeast(parseInt(value), 1);
+        }
+        return value;
+    }
+
+    int parseInt(String value) {
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            throw new ConfigException(key + " must be an integer", e);
+        }
+    }
+
+    boolean parseBoolean(String value) {
+        if ("true".equalsIgnoreCase(value)) return true;
+        if ("false".equalsIgnoreCase(value)) return false;
+        throw new ConfigException(key + " must be true or false");
+    }
+
+    private String requireEnum(String value, String... allowed) {
+        String input = value.trim();
+        for (String option : allowed)
+            if (option.equalsIgnoreCase(input)) return option;
+        throw new ConfigException(key + " must be one of " + String.join(", ", allowed));
+    }
+
+    private void requireAtLeast(int value, int minimum) {
+        if (value < minimum) throw new ConfigException(key + " must be at least " + minimum);
+    }
 }

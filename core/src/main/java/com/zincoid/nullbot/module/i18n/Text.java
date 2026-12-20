@@ -76,7 +76,6 @@ public enum Text {
     CONFIG_RESET("✅ 配置已重置：%s", "✅ Config reset: %s"),
     CONFIG_UPDATED("✅ 配置已更新：%s = %s", "✅ Config updated: %s = %s"),
     CONFIG_UNKNOWN_KEY("未知配置项：%s", "Unknown config key: %s"),
-    CONFIG_INVALID_LANGUAGE("语言只能是 zh 或 en：%s", "Language must be zh or en: %s"),
 
     // ════ Member ══════════════════
 
