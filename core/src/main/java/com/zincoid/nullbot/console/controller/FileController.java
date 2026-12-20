@@ -59,8 +59,7 @@ public class FileController {
             @RequestParam(defaultValue = "1") long page,
             @RequestParam(defaultValue = "20") long size) {
         BizType bizType = type == null ? null : bizType(type);
-        return PageView.of(fileService.page(bizType, keyword,
-                ConsoleValidation.page(page), ConsoleValidation.size(size)), FileView::of);
+        return PageView.of(fileService.page(bizType, keyword, page, size), FileView::of);
     }
 
     // ════ Upload ══════════════════

@@ -4,7 +4,6 @@ import com.zincoid.nullbot.console.dto.GroupUpdate;
 import com.zincoid.nullbot.console.dto.GroupView;
 import com.zincoid.nullbot.console.dto.PageView;
 import com.zincoid.nullbot.console.exception.ConsoleException;
-import com.zincoid.nullbot.console.util.ConsoleValidation;
 import com.zincoid.nullbot.module.common.GroupService;
 import com.zincoid.nullbot.platform.persistence.po.Group;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -49,8 +48,7 @@ public class GroupController {
             @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "1") long page,
             @RequestParam(defaultValue = "20") long size) {
-        return PageView.of(groupService.page(keyword,
-                ConsoleValidation.page(page), ConsoleValidation.size(size)), GroupView::of);
+        return PageView.of(groupService.page(keyword, page, size), GroupView::of);
     }
 
     // ════ Update ══════════════════

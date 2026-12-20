@@ -3,7 +3,6 @@ package com.zincoid.nullbot.console.controller;
 import com.zincoid.nullbot.console.dto.PageView;
 import com.zincoid.nullbot.console.dto.QuoteView;
 import com.zincoid.nullbot.console.exception.ConsoleException;
-import com.zincoid.nullbot.console.util.ConsoleValidation;
 import com.zincoid.nullbot.module.common.QuoteService;
 import com.zincoid.nullbot.platform.persistence.po.Quote;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -45,8 +44,7 @@ public class QuoteController {
             @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "1") long page,
             @RequestParam(defaultValue = "20") long size) {
-        return PageView.of(quoteService.page(keyword,
-                ConsoleValidation.page(page), ConsoleValidation.size(size)), QuoteView::of);
+        return PageView.of(quoteService.page(keyword, page, size), QuoteView::of);
     }
 
     // ════ Delete ══════════════════

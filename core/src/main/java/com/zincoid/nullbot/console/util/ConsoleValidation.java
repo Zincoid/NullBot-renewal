@@ -2,7 +2,6 @@ package com.zincoid.nullbot.console.util;
 
 import com.zincoid.nullbot.bot.plugin.loader.PluginJarName;
 import com.zincoid.nullbot.console.exception.ConsoleException;
-import com.zincoid.nullbot.platform.util.PageUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -72,27 +71,5 @@ public final class ConsoleValidation {
         if (file == null || file.isEmpty())
             throw new ConsoleException(HttpStatus.BAD_REQUEST, "Empty file");
         return file;
-    }
-
-    /**
-     * 把页码收敛到从 1 开始。
-     * <p>Clamps the page number to start from one.</p>
-     *
-     * @param page the raw page number
-     * @return the clamped page number
-     */
-    public static long page(long page) {
-        return PageUtils.page(page);
-    }
-
-    /**
-     * 把页大小收敛到 1..100。
-     * <p>Clamps the page size to 1..100.</p>
-     *
-     * @param size the raw page size
-     * @return the clamped page size
-     */
-    public static long size(long size) {
-        return PageUtils.size(size);
     }
 }

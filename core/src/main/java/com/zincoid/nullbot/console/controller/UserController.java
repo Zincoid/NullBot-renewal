@@ -6,7 +6,6 @@ import com.zincoid.nullbot.console.dto.UserSettingView;
 import com.zincoid.nullbot.console.dto.UserUpdate;
 import com.zincoid.nullbot.console.dto.UserView;
 import com.zincoid.nullbot.console.exception.ConsoleException;
-import com.zincoid.nullbot.console.util.ConsoleValidation;
 import com.zincoid.nullbot.module.common.UserService;
 import com.zincoid.nullbot.module.setting.UserSettingService;
 import com.zincoid.nullbot.platform.persistence.po.User;
@@ -54,8 +53,7 @@ public class UserController {
             @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "1") long page,
             @RequestParam(defaultValue = "20") long size) {
-        return PageView.of(userService.page(keyword,
-                ConsoleValidation.page(page), ConsoleValidation.size(size)), UserView::of);
+        return PageView.of(userService.page(keyword, page, size), UserView::of);
     }
 
     // ════ Update ══════════════════
