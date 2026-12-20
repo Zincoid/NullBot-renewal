@@ -246,19 +246,11 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
                 .list();
         if (all.size() <= keep) return false;
         List<Message> excess = all.subList(keep, all.size());
+        boolean blocked = excess.stream().anyMatch(message -> message.getStatus() == MessageStatus.READ)
+                && memoryService.isEpisodicEnabled(chatId);
         List<String> ids = new ArrayList<>();
-        boolean blocked = false;
-        Boolean protectRead = null;
-        for (int i = excess.size() - 1; i >= 0; i--) {
-            Message message = excess.get(i);
-            if (message.getStatus() == MessageStatus.READ) {
-                if (protectRead == null)
-                    protectRead = memoryService.isEpisodicEnabled(chatId);
-                if (protectRead) {
-                    blocked = true;
-                    break;
-                }
-            }
+        for (Message message : excess.reversed()) {
+            if (blocked && message.getStatus() == MessageStatus.READ) break;
             ids.add(message.getId());
         }
         if (!ids.isEmpty()) remove(ids);

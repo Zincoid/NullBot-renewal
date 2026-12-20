@@ -191,23 +191,18 @@ public class MemoryServiceImpl extends ServiceImpl<MemoryMapper, Memory> impleme
         if (type == null) return Flags.DISABLED;
         String targetId = ChatIds.rawId(chatId);
         if (targetId == null || targetId.isBlank()) return Flags.DISABLED;
-        try {
-            return switch (type) {
-                case GROUP -> {
-                    GroupSetting setting = groupSettingService.get(targetId);
-                    yield new Flags(setting.getAiEpisodicMemoryEnabled(),
-                            setting.getAiSemanticMemoryEnabled());
-                }
-                case PRIVATE -> {
-                    UserSetting setting = userSettingService.get(targetId);
-                    yield new Flags(setting.getPrivateAiEpisodicMemoryEnabled(),
-                            setting.getPrivateAiSemanticMemoryEnabled());
-                }
-            };
-        } catch (RuntimeException e) {
-            log.warn("Failed to read memory settings: chat={}, {}", chatId, e.getMessage());
-            return Flags.DISABLED;
-        }
+        return switch (type) {
+            case GROUP -> {
+                GroupSetting setting = groupSettingService.get(targetId);
+                yield new Flags(setting.getAiEpisodicMemoryEnabled(),
+                        setting.getAiSemanticMemoryEnabled());
+            }
+            case PRIVATE -> {
+                UserSetting setting = userSettingService.get(targetId);
+                yield new Flags(setting.getPrivateAiEpisodicMemoryEnabled(),
+                        setting.getPrivateAiSemanticMemoryEnabled());
+            }
+        };
     }
 
     private record Flags(boolean episodic, boolean semantic) {
