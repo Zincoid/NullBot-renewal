@@ -6,7 +6,6 @@ import com.zincoid.nullbot.console.dto.GroupKeywordView;
 import com.zincoid.nullbot.console.exception.ConsoleException;
 import com.zincoid.nullbot.console.util.ConsoleValidation;
 import com.zincoid.nullbot.module.setting.GroupKeywordService;
-import com.zincoid.nullbot.module.setting.SettingException;
 import com.zincoid.nullbot.platform.persistence.po.GroupKeyword;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
@@ -67,12 +66,8 @@ public class GroupKeywordController {
         String keyword = body.keyword().trim();
         String cmd = body.cmd().trim();
         List<String> args = args(body.args());
-        try {
-            GroupKeyword rule = groupKeywordService.add(id, keyword, cmd, args);
-            return ResponseEntity.status(HttpStatus.CREATED).body(GroupKeywordView.of(rule));
-        } catch (SettingException e) {
-            throw new ConsoleException(HttpStatus.CONFLICT, e.getMessage());
-        }
+        GroupKeyword rule = groupKeywordService.add(id, keyword, cmd, args);
+        return ResponseEntity.status(HttpStatus.CREATED).body(GroupKeywordView.of(rule));
     }
 
     // ════ Update ══════════════════
@@ -94,11 +89,7 @@ public class GroupKeywordController {
         String keyword = body.keyword().trim();
         String cmd = body.cmd().trim();
         List<String> args = args(body.args());
-        try {
-            return GroupKeywordView.of(groupKeywordService.update(id, keyword, cmd, args));
-        } catch (SettingException e) {
-            throw new ConsoleException(HttpStatus.CONFLICT, e.getMessage());
-        }
+        return GroupKeywordView.of(groupKeywordService.update(id, keyword, cmd, args));
     }
 
     // ════ Enable ══════════════════

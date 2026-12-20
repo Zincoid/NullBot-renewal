@@ -1,6 +1,5 @@
 package com.zincoid.nullbot.console.controller;
 
-import com.zincoid.nullbot.bot.plugin.PluginException;
 import com.zincoid.nullbot.bot.plugin.loader.PluginLoader;
 import com.zincoid.nullbot.bot.plugin.loader.PluginStatus;
 import com.zincoid.nullbot.console.dto.PluginListView;
@@ -58,26 +57,22 @@ public class PluginController {
     // ════ Manage ══════════════════
 
     /**
-     * 上传插件 JAR 并立即加载；同名 JAR 已存在时返回冲突。
-     * <p>Uploads and loads a plugin jar immediately; returns a conflict when the jar name exists.</p>
+     * 上传插件 JAR 并立即加载。
+     * <p>Uploads and immediately loads a plugin jar.</p>
      *
      * @param file the uploaded jar
      * @return the installed plugin status
+     * @throws IOException if the upload stream cannot be opened or closed
      */
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<PluginView> install(
-            @RequestParam(value = "file", required = false) MultipartFile file) {
+            @RequestParam(value = "file", required = false) MultipartFile file) throws IOException {
         MultipartFile upload = ConsoleValidation.requiredFile(file);
         String original = FilenameUtils.getName(upload.getOriginalFilename());
         String jarName = ConsoleValidation.pluginJar(original == null ? null : original.trim());
         try (InputStream in = upload.getInputStream()) {
             PluginStatus status = pluginLoader.install(jarName, in);
             return ResponseEntity.status(HttpStatus.CREATED).body(PluginView.of(status));
-        } catch (PluginException e) {
-            throw pluginError(e);
-        } catch (IOException e) {
-            throw new ConsoleException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Cannot read uploaded file: " + e.getMessage(), e);
         }
     }
 
@@ -143,21 +138,8 @@ public class PluginController {
     @DeleteMapping("/{jar}")
     public ResponseEntity<Void> delete(@PathVariable String jar) {
         String jarName = ConsoleValidation.pluginJar(jar);
-        try {
-            if (!pluginLoader.delete(jarName))
-                throw new ConsoleException(HttpStatus.NOT_FOUND, "Plugin not found: " + jarName);
-        } catch (PluginException e) {
-            throw pluginError(e);
-        }
+        if (!pluginLoader.delete(jarName))
+            throw new ConsoleException(HttpStatus.NOT_FOUND, "Plugin not found: " + jarName);
         return ResponseEntity.noContent().build();
-    }
-
-    // ════ Helpers ═════════════════
-
-    private static ConsoleException pluginError(PluginException e) {
-        HttpStatus status = e.getCause() instanceof IOException
-                ? HttpStatus.INTERNAL_SERVER_ERROR
-                : HttpStatus.CONFLICT;
-        return new ConsoleException(status, e.getMessage(), e);
     }
 }

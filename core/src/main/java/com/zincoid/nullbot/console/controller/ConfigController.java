@@ -4,7 +4,6 @@ import com.zincoid.nullbot.console.dto.ConfigUpdate;
 import com.zincoid.nullbot.console.dto.ConfigView;
 import com.zincoid.nullbot.console.exception.ConsoleException;
 import com.zincoid.nullbot.module.config.Conf;
-import com.zincoid.nullbot.module.config.ConfigException;
 import com.zincoid.nullbot.module.config.ConfigService;
 import com.zincoid.nullbot.platform.persistence.po.Config;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -79,11 +78,7 @@ public class ConfigController {
     @PutMapping("/{key}")
     public ConfigView update(@PathVariable String key, @Valid @RequestBody ConfigUpdate body) {
         Conf conf = conf(key);
-        try {
-            configService.update(conf, body.value());
-        } catch (ConfigException e) {
-            throw new ConsoleException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
-        }
+        configService.update(conf, body.value());
         return view(conf);
     }
 

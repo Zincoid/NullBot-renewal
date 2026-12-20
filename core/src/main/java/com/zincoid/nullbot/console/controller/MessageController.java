@@ -1,6 +1,5 @@
 package com.zincoid.nullbot.console.controller;
 
-import com.zincoid.nullbot.bot.BotException;
 import com.zincoid.nullbot.bot.BotHolder;
 import com.zincoid.nullbot.bot.spi.model.MsgContent;
 import com.zincoid.nullbot.bot.spi.port.BotClient;
@@ -139,33 +138,15 @@ public class MessageController {
         String targetId = ChatIds.rawId(chatId);
         if (type == null || targetId == null || targetId.isBlank())
             throw new ConsoleException(HttpStatus.BAD_REQUEST, "Unknown chat: " + chatId);
-
-        BotClient client;
-        String selfId;
-        try {
-            client = botHolder.getClient();
-            selfId = botHolder.onlineId();
-        } catch (BotException e) {
-            throw new ConsoleException(HttpStatus.SERVICE_UNAVAILABLE, "Bot offline");
-        }
+        String selfId = botHolder.onlineId();
         if (selfId == null)
             throw new ConsoleException(HttpStatus.SERVICE_UNAVAILABLE, "Bot offline");
-
-        String messageId;
-        try {
-            messageId = type == ChatType.GROUP
-                    ? client.sendGroupMsg(targetId, MsgContent.of(content))
-                    : client.sendPrivateMsg(targetId, MsgContent.of(content));
-        } catch (RuntimeException e) {
-            log.warn("Console message send failed: chat={}", chatId, e);
-            String reason = e.getMessage();
-            if (reason == null || reason.isBlank()) reason = e.getClass().getSimpleName();
-            throw new ConsoleException(HttpStatus.BAD_GATEWAY,
-                    "Send failed: " + reason, e);
-        }
+        BotClient client = botHolder.getClient();
+        String messageId = type == ChatType.GROUP
+                ? client.sendGroupMsg(targetId, MsgContent.of(content))
+                : client.sendPrivateMsg(targetId, MsgContent.of(content));
         if (messageId == null || messageId.isBlank())
             throw new ConsoleException(HttpStatus.BAD_GATEWAY, "Missing message id");
-
         boolean stored = recordSent(chatId, messageId, selfId, content);
         log.info("Console message sent: chat={}, id={}, stored={}", chatId, messageId, stored);
         return new MessageSendView(messageId, stored);
