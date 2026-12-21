@@ -11,7 +11,7 @@ spring:
   main:
     banner-mode: off
   profiles:
-    active: prod
+    default: prod
   config:
     import: optional:classpath:adapter.yaml
   mvc:

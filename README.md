@@ -24,7 +24,7 @@
 | `launcher` | Spring Boot 入口与打包 |
 | `plugins` | 随仓库分发的外部插件 |
 
-`core` 依赖 `spi`；`adapters` 与 `launcher` 依赖 `core`；`plugins` 以 `provided` 方式依赖 `core` 与宿主 API。
+`core` 与 `adapters` 依赖 `spi`；`launcher` 依赖 `core` 与所选适配器；`plugins` 以 `provided` 方式依赖 `core` 与宿主 API。
 
 ## 快速开始
 

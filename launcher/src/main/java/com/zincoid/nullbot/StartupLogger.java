@@ -44,7 +44,7 @@ public class StartupLogger implements ApplicationRunner {
         BANNER.lines().forEach(log::info);
         BuildProperties build = builds.getIfAvailable();
         log.info("NullBot renewal v{} (build: {}) by Zincoid",
-                build == null ? null : build.getVersion(),
-                build == null ? null : build.getTime());
+                build == null ? "dev" : build.getVersion(),
+                build == null ? "unknown" : build.getTime());
     }
 }
