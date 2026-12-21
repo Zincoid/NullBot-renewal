@@ -43,8 +43,7 @@ public final class SvgText {
      */
     public static double width(String text, String family, float size) {
         if (text == null || text.isEmpty()) return 0;
-        Font font = new Font(family, Font.PLAIN, 1).deriveFont(size);
-        return font.getStringBounds(text, FONT_CONTEXT).getWidth();
+        return width(text, font(family, size));
     }
 
     /**
@@ -72,12 +71,13 @@ public final class SvgText {
      */
     public static String fit(String text, double maxWidth, String family, float size) {
         if (text == null || text.isEmpty()) return "";
-        if (width(text, family, size) <= maxWidth) return text;
+        Font font = font(family, size);
+        if (width(text, font) <= maxWidth) return text;
         int end = text.length();
         while (end > 0) {
             end = text.offsetByCodePoints(end, -1);
             String candidate = text.substring(0, end) + "…";
-            if (width(candidate, family, size) <= maxWidth) return candidate;
+            if (width(candidate, font) <= maxWidth) return candidate;
         }
         return "…";
     }
@@ -157,6 +157,14 @@ public final class SvgText {
                 .replace("<", "&lt;")
                 .replace(">", "&gt;")
                 .replace("\"", "&quot;");
+    }
+
+    private static Font font(String family, float size) {
+        return new Font(family, Font.PLAIN, 1).deriveFont(size);
+    }
+
+    private static double width(String text, Font font) {
+        return font.getStringBounds(text, FONT_CONTEXT).getWidth();
     }
 
     private static boolean isEmoji(int codePoint) {
