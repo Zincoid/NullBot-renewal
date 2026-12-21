@@ -75,8 +75,6 @@ public class QuoteServiceImpl extends ServiceImpl<QuoteMapper, Quote> implements
                 .one();
     }
 
-    // ════ Page ════════════════════
-
     // ════ Format ══════════════════
 
     @Override

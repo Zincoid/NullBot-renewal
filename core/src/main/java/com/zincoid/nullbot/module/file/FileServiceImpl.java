@@ -31,8 +31,6 @@ import java.util.concurrent.ThreadLocalRandom;
 @RequiredArgsConstructor
 public class FileServiceImpl extends ServiceImpl<FileMapper, File> implements FileService {
 
-    public static final int MAX_LIMIT = Integer.MAX_VALUE;
-
     private final FileStorage fileStorage;
 
     // ════ Save ════════════════════
@@ -64,7 +62,7 @@ public class FileServiceImpl extends ServiceImpl<FileMapper, File> implements Fi
     @Override
     public List<File> search(BizType type, String keyword, int limit) {
         if (type == null) throw BotException.invalid("Missing key: type");
-        int size = Math.clamp(limit, 1, MAX_LIMIT);
+        int size = Math.max(1, limit);
         return baseMapper.selectList(query(type, keyword).last("LIMIT " + size));
     }
 
@@ -132,7 +130,7 @@ public class FileServiceImpl extends ServiceImpl<FileMapper, File> implements Fi
         File file = getById(id);
         if (file == null) throw BotException.notFound("File not found: " + id);
         if (!removeById(id)) throw BotException.notFound("File not found: " + id);
-        deleteQuietly(file.getStored());
+        fileStorage.deleteQuietly(file.getStored());
         log.info("File deleted: {}", id);
     }
 
@@ -157,7 +155,7 @@ public class FileServiceImpl extends ServiceImpl<FileMapper, File> implements Fi
         try {
             save(file);
         } catch (RuntimeException e) {
-            deleteQuietly(saved.stored());
+            fileStorage.deleteQuietly(saved.stored());
             throw BotException.internal("Failed to save file record: " + saved.original(), e);
         }
         log.info("File saved: {}", file.getId());
@@ -184,13 +182,5 @@ public class FileServiceImpl extends ServiceImpl<FileMapper, File> implements Fi
                         .or()
                         .like(File::getOriginal, key))
                 .orderByDesc(File::getId);
-    }
-
-    private void deleteQuietly(String stored) {
-        try {
-            fileStorage.delete(stored);
-        } catch (IOException e) {
-            log.warn("Failed to delete file: {}", stored, e);
-        }
     }
 }

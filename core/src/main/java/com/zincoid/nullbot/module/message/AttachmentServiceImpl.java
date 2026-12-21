@@ -56,7 +56,7 @@ public class AttachmentServiceImpl extends ServiceImpl<AttachmentMapper, Attachm
         try {
             save(attachment);
         } catch (RuntimeException e) {
-            deleteQuietly(saved.stored());
+            fileStorage.deleteQuietly(saved.stored());
             throw BotException.internal("Failed to save attachment record: " + saved.original(), e);
         }
         log.debug("Attachment saved: {}", attachment.getId());
@@ -116,18 +116,8 @@ public class AttachmentServiceImpl extends ServiceImpl<AttachmentMapper, Attachm
         if (attachments.isEmpty()) return;
         for (Attachment attachment : attachments) {
             removeById(attachment.getId());
-            deleteQuietly(attachment.getStored());
+            fileStorage.deleteQuietly(attachment.getStored());
         }
         log.debug("Attachments deleted: message={}, count={}", messageId, attachments.size());
-    }
-
-    // ════ Helpers ═════════════════
-
-    private void deleteQuietly(String stored) {
-        try {
-            fileStorage.delete(stored);
-        } catch (IOException e) {
-            log.warn("Failed to delete attachment file: {}", stored, e);
-        }
     }
 }

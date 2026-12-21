@@ -3,6 +3,7 @@ package com.zincoid.nullbot.module.file;
 import com.zincoid.nullbot.platform.configuration.FileProperties;
 import com.zincoid.nullbot.platform.util.MimeUtils;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FilenameUtils;
 import org.springframework.stereotype.Component;
 
@@ -20,6 +21,7 @@ import java.util.UUID;
  * 文件服务的平铺磁盘存储：存储名生成与原始字节读写。
  * <p>Flat disk storage for the file service: stored naming and raw byte IO.</p>
  */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class FileStorage {
@@ -107,6 +109,20 @@ public class FileStorage {
      */
     public void delete(String stored) throws IOException {
         Files.deleteIfExists(path(stored));
+    }
+
+    /**
+     * 静默删除已存储的文件，失败时仅记录告警日志。
+     * <p>Deletes the stored file quietly, logging a warning on failure.</p>
+     *
+     * @param stored stored filename
+     */
+    public void deleteQuietly(String stored) {
+        try {
+            delete(stored);
+        } catch (IOException e) {
+            log.warn("Failed to delete stored file: {}", stored, e);
+        }
     }
 
     // ════ Helpers ═════════════════
