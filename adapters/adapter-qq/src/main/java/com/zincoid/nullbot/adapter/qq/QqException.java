@@ -1,6 +1,6 @@
 package com.zincoid.nullbot.adapter.qq;
 
-import com.zincoid.nullbot.bot.spi.port.SpiException;
+import com.zincoid.nullbot.bot.spi.SpiException;
 
 /**
  * QQ 官方机器人调用异常。

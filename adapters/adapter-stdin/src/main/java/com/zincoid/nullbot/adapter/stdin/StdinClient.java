@@ -5,7 +5,7 @@ import com.zincoid.nullbot.bot.spi.model.MsgContent;
 import com.zincoid.nullbot.bot.spi.model.MsgDetail;
 import com.zincoid.nullbot.bot.spi.model.UserInfo;
 import com.zincoid.nullbot.bot.spi.port.BotClient;
-import com.zincoid.nullbot.bot.spi.port.SpiException;
+import com.zincoid.nullbot.bot.spi.SpiException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 

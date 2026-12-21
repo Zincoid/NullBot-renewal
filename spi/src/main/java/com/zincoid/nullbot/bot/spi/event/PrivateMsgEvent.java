@@ -12,7 +12,6 @@ import com.zincoid.nullbot.bot.spi.model.MsgContent;
  * @param nickname  the sender's nickname
  * @param content   the message content
  * @param at        whether the bot is mentioned
- * @param reply     whether the first segment is a reply quote
  */
 public record PrivateMsgEvent(
         String selfId,
@@ -20,7 +19,6 @@ public record PrivateMsgEvent(
         String messageId,
         String nickname,
         MsgContent content,
-        boolean at,
-        boolean reply
+        boolean at
 ) implements MsgEvent, PrivateEvent {
 }

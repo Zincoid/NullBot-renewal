@@ -2,9 +2,9 @@ package com.zincoid.nullbot.adapter.shiro;
 
 import com.mikuac.shiro.enums.MsgTypeEnum;
 import com.mikuac.shiro.model.ArrayMsg;
+import com.zincoid.nullbot.bot.spi.SpiException;
 import com.zincoid.nullbot.bot.spi.model.MsgContent;
 import com.zincoid.nullbot.bot.spi.model.MsgSegment;
-import com.zincoid.nullbot.bot.spi.port.SpiException;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
@@ -29,19 +29,19 @@ public final class ShiroMapper {
     public static ArrayMsg toShiro(MsgSegment segment) {
         return switch (segment) {
             case MsgSegment.Text s -> new ArrayMsg().setType(MsgTypeEnum.text)
-                    .setData(data("text", s.text()));
+                    .setData(Map.of("text", s.text()));
             case MsgSegment.Image s -> new ArrayMsg().setType(MsgTypeEnum.image)
-                    .setData(data("file", s.url()));
+                    .setData(Map.of("file", s.url()));
             case MsgSegment.Video s -> new ArrayMsg().setType(MsgTypeEnum.video)
-                    .setData(data("file", s.url()));
+                    .setData(Map.of("file", s.url()));
             case MsgSegment.Voice s -> new ArrayMsg().setType(MsgTypeEnum.record)
-                    .setData(data("file", s.url()));
+                    .setData(Map.of("file", s.url()));
             case MsgSegment.At s -> new ArrayMsg().setType(MsgTypeEnum.at)
-                    .setData(data("qq", s.userId()));
+                    .setData(Map.of("qq", s.userId()));
             case MsgSegment.Reply s -> new ArrayMsg().setType(MsgTypeEnum.reply)
-                    .setData(data("id", s.messageId()));
+                    .setData(Map.of("id", s.messageId()));
             case MsgSegment.Face s -> new ArrayMsg().setType(MsgTypeEnum.face)
-                    .setData(data("id", s.id()));
+                    .setData(Map.of("id", s.id()));
             case MsgSegment.Raw s -> throw SpiException.invalid(
                     "Raw message segment is not sendable: " + s.type());
         };
@@ -90,12 +90,6 @@ public final class ShiroMapper {
         if (msg.getData() == null || !msg.getData().has(key)) return null;
         String value = msg.getStringData(key);
         return value == null || value.isEmpty() ? null : value;
-    }
-
-    private static Map<String, String> data(String key, String value) {
-        if (value == null)
-            throw SpiException.invalid("Null value: " + key);
-        return Map.of(key, value);
     }
 
     private static MsgSegment.Raw raw(ArrayMsg msg) {

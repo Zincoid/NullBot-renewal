@@ -9,7 +9,7 @@ import com.zincoid.nullbot.bot.spi.model.MsgDetail;
 import com.zincoid.nullbot.bot.spi.model.MsgSegment;
 import com.zincoid.nullbot.bot.spi.model.UserInfo;
 import com.zincoid.nullbot.bot.spi.port.BotClient;
-import com.zincoid.nullbot.bot.spi.port.SpiException;
+import com.zincoid.nullbot.bot.spi.SpiException;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
@@ -69,7 +69,7 @@ public class QqClient implements BotClient {
     private synchronized String send(MsgContent content, QqTarget target) {
         if (content == null) throw new QqException("Missing QQ message content");
         RichText text = new RichText(target.group());
-        String replyId = replyId(content);
+        String replyId = content.replyId();
         String reference = index.sceneIndex(replyId);
         String last = null;
         for (MsgSegment segment : content.segments()) {
@@ -114,12 +114,6 @@ public class QqClient implements BotClient {
             last = index.rememberSent(response.id(), target, refIdx(response));
         }
         return last;
-    }
-
-    private static String replyId(MsgContent content) {
-        for (MsgSegment segment : content.segments())
-            if (segment instanceof MsgSegment.Reply reply) return reply.messageId();
-        return null;
     }
 
     private static String refIdx(QqModels.SendResponse response) {

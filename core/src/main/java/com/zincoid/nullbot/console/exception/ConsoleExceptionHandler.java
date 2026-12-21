@@ -1,6 +1,6 @@
 package com.zincoid.nullbot.console.exception;
 
-import com.zincoid.nullbot.bot.spi.port.SpiException;
+import com.zincoid.nullbot.bot.spi.SpiException;
 import com.zincoid.nullbot.platform.exception.BotException;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;

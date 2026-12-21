@@ -83,9 +83,8 @@ public final class QqMapper {
                 data.msgElements(), data.arkData());
         MsgContent content = withReply(
                 content(text, data.attachments(), Set.of(), selfId), replyId);
-        if (content.segments().isEmpty()) return null;
-        return new PrivateMsgEvent(selfId, userId, shortId, nickname, content, false,
-                !QqText.isBlank(replyId));
+        if (content.isEmpty()) return null;
+        return new PrivateMsgEvent(selfId, userId, shortId, nickname, content, false);
     }
 
     // ════ Helpers ═════════════════
@@ -103,10 +102,9 @@ public final class QqMapper {
                 data.msgElements(), data.arkData());
         MsgContent content = withReply(
                 content(text, data.attachments(), botIds, selfId), replyId);
-        if (content.segments().isEmpty()) return null;
+        if (content.isEmpty()) return null;
         return new GroupMsgEvent(
-                selfId, userId, data.groupOpenid(), shortId, nickname, content, at,
-                !QqText.isBlank(replyId));
+                selfId, data.groupOpenid(), userId, shortId, nickname, content, at);
     }
 
     /**

@@ -1,4 +1,4 @@
-package com.zincoid.nullbot.bot.spi.port;
+package com.zincoid.nullbot.bot.spi;
 
 /**
  * SPI 异常：适配器能力未实现、参数非法或协议调用失败。

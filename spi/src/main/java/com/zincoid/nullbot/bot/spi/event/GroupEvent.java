@@ -4,7 +4,12 @@ package com.zincoid.nullbot.bot.spi.event;
  * 群聊作用域事件：提供非空的群 ID。
  * <p>Group-scoped event: provides a non-null group id.</p>
  */
-public interface GroupEvent {
+public sealed interface GroupEvent permits
+        GroupMsgEvent,
+        GroupPokeEvent,
+        GroupRecallEvent,
+        JoinEvent,
+        LeaveEvent {
 
     /**
      * 事件所属群 ID。

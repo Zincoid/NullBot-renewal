@@ -81,12 +81,11 @@ public class StdinListener {
         return switch (scope) {
             case "g" -> new GroupMsgEvent(
                     StdinClient.SELF_ID,
-                    StdinClient.USER_ID,
                     StdinClient.GROUP_ID,
+                    StdinClient.USER_ID,
                     client.record(StdinClient.USER_ID, content),
                     "tester",
                     content,
-                    false,
                     false
             );
             case "p" -> new PrivateMsgEvent(
@@ -95,7 +94,6 @@ public class StdinListener {
                     client.record(StdinClient.USER_ID, content),
                     "tester",
                     content,
-                    false,
                     false
             );
             default -> {
@@ -109,9 +107,9 @@ public class StdinListener {
         return switch (scope) {
             case "g" -> new GroupPokeEvent(
                     StdinClient.SELF_ID,
+                    StdinClient.GROUP_ID,
                     StdinClient.USER_ID,
-                    StdinClient.SELF_ID,
-                    StdinClient.GROUP_ID
+                    StdinClient.SELF_ID
             );
             case "p" -> new PrivatePokeEvent(
                     StdinClient.SELF_ID,
@@ -130,9 +128,9 @@ public class StdinListener {
         return switch (scope) {
             case "g", "ga" -> new GroupRecallEvent(
                     StdinClient.SELF_ID,
+                    StdinClient.GROUP_ID,
                     StdinClient.USER_ID,
                     id,
-                    StdinClient.GROUP_ID,
                     "ga".equals(scope)
                             ? StdinClient.ADMIN_ID
                             : StdinClient.USER_ID

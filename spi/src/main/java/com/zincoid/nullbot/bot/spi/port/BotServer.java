@@ -8,5 +8,12 @@ import com.zincoid.nullbot.bot.spi.event.BotEvent;
  */
 public interface BotServer {
 
+    /**
+     * 处理来自适配器的归一化事件。
+     * <p>Handles a normalized event delivered by an adapter.</p>
+     *
+     * @param client the outbound port for the receiving account
+     * @param event  the normalized bot event
+     */
     void handle(BotClient client, BotEvent event);
 }

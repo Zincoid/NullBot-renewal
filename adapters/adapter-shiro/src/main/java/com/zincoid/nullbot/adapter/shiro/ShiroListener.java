@@ -17,6 +17,7 @@ import com.mikuac.shiro.dto.event.notice.GroupIncreaseNoticeEvent;
 import com.mikuac.shiro.dto.event.notice.GroupMsgDeleteNoticeEvent;
 import com.mikuac.shiro.dto.event.notice.PokeNoticeEvent;
 import com.mikuac.shiro.dto.event.notice.PrivateMsgDeleteNoticeEvent;
+import com.zincoid.nullbot.bot.spi.SpiException;
 import com.zincoid.nullbot.bot.spi.event.BotEvent;
 import com.zincoid.nullbot.bot.spi.event.GroupMsgEvent;
 import com.zincoid.nullbot.bot.spi.event.GroupPokeEvent;
@@ -27,9 +28,7 @@ import com.zincoid.nullbot.bot.spi.event.PrivateMsgEvent;
 import com.zincoid.nullbot.bot.spi.event.PrivatePokeEvent;
 import com.zincoid.nullbot.bot.spi.event.PrivateRecallEvent;
 import com.zincoid.nullbot.bot.spi.model.MsgContent;
-import com.zincoid.nullbot.bot.spi.model.MsgSegment;
 import com.zincoid.nullbot.bot.spi.port.BotServer;
-import com.zincoid.nullbot.bot.spi.port.SpiException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -54,13 +53,12 @@ public class ShiroListener {
         var sender = required(event.getSender(), "sender");
         deliver(bot, new GroupMsgEvent(
                 selfId,
-                String.valueOf(required(event.getUserId(), "userId")),
                 String.valueOf(required(event.getGroupId(), "groupId")),
+                String.valueOf(required(event.getUserId(), "userId")),
                 String.valueOf(required(event.getMessageId(), "messageId")),
                 required(sender.getNickname(), "nickname"),
                 content,
-                at(content, selfId),
-                reply(content)
+                content.hasAt(selfId)
         ));
     }
 
@@ -76,8 +74,7 @@ public class ShiroListener {
                 String.valueOf(required(event.getMessageId(), "messageId")),
                 required(sender.getNickname(), "nickname"),
                 content,
-                at(content, selfId),
-                reply(content)
+                content.hasAt(selfId)
         ));
     }
 
@@ -87,9 +84,9 @@ public class ShiroListener {
     public void onGroupPoke(Bot bot, PokeNoticeEvent event) {
         deliver(bot, new GroupPokeEvent(
                 String.valueOf(bot.getSelfId()),
+                String.valueOf(required(event.getGroupId(), "groupId")),
                 String.valueOf(required(event.getUserId(), "userId")),
-                String.valueOf(required(event.getTargetId(), "targetId")),
-                String.valueOf(required(event.getGroupId(), "groupId"))
+                String.valueOf(required(event.getTargetId(), "targetId"))
         ));
     }
 
@@ -108,9 +105,9 @@ public class ShiroListener {
     public void onGroupRecall(Bot bot, GroupMsgDeleteNoticeEvent event) {
         deliver(bot, new GroupRecallEvent(
                 String.valueOf(bot.getSelfId()),
+                String.valueOf(required(event.getGroupId(), "groupId")),
                 String.valueOf(required(event.getUserId(), "userId")),
                 String.valueOf(required(event.getMessageId(), "messageId")),
-                String.valueOf(required(event.getGroupId(), "groupId")),
                 String.valueOf(required(event.getOperatorId(), "operatorId"))
         ));
     }
@@ -157,17 +154,5 @@ public class ShiroListener {
 
     private void deliver(Bot bot, BotEvent event) {
         server.handle(new ShiroClient(bot), event);
-    }
-
-    private static boolean at(MsgContent content, String selfId) {
-        return content.segments().stream()
-                .filter(MsgSegment.At.class::isInstance)
-                .map(MsgSegment.At.class::cast)
-                .anyMatch(at -> selfId.equals(at.userId()));
-    }
-
-    private static boolean reply(MsgContent content) {
-        return !content.segments().isEmpty() &&
-                content.segments().getFirst() instanceof MsgSegment.Reply;
     }
 }

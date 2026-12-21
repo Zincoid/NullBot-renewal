@@ -54,16 +54,15 @@ public class ChatCmds {
     private static MsgEvent cmdEvent(ChatTurn turn) {
         BotEvent event = turn.event();
         if (event instanceof MsgEvent e) return e;
-        if (!(event instanceof PokeEvent)) return null;
+        if (!(event instanceof PokeEvent poke)) return null;
         String messageId = UUID.randomUUID().toString();
-        String nickname = BotClients.userName(turn.client(), event.userId());
+        String nickname = BotClients.userName(turn.client(), poke.userId());
         MsgContent content = MsgContent.of("");
-        if (event instanceof GroupPokeEvent e)
-            return new GroupMsgEvent(e.selfId(), e.userId(), e.groupId(),
-                    messageId, nickname, content, false, false);
-        if (event instanceof PrivatePokeEvent e)
-            return new PrivateMsgEvent(e.selfId(), e.userId(),
-                    messageId, nickname, content, false, false);
-        return null;
+        return switch (poke) {
+            case GroupPokeEvent e -> new GroupMsgEvent(e.selfId(), e.groupId(), e.userId(),
+                    messageId, nickname, content, false);
+            case PrivatePokeEvent e -> new PrivateMsgEvent(e.selfId(), e.userId(),
+                    messageId, nickname, content, false);
+        };
     }
 }

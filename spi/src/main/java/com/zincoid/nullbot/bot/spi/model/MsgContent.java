@@ -1,5 +1,7 @@
 package com.zincoid.nullbot.bot.spi.model;
 
+import com.zincoid.nullbot.bot.spi.SpiException;
+
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
@@ -37,6 +39,16 @@ public record MsgContent(List<MsgSegment> segments) {
     // ════ Get ═════════════════════
 
     /**
+     * 是否不含任何消息段。
+     * <p>Whether the content has no message segments.</p>
+     *
+     * @return true when empty
+     */
+    public boolean isEmpty() {
+        return segments.isEmpty();
+    }
+
+    /**
      * 是否包含未建模的原始段。
      * <p>Whether the content contains an unmodeled raw segment.</p>
      *
@@ -44,6 +56,20 @@ public record MsgContent(List<MsgSegment> segments) {
      */
     public boolean hasRaw() {
         return segments.stream().anyMatch(MsgSegment.Raw.class::isInstance);
+    }
+
+    /**
+     * 是否提及了指定用户。
+     * <p>Whether the content mentions the specified user.</p>
+     *
+     * @param userId the user id
+     * @return true when a mention segment matches the user id
+     */
+    public boolean hasAt(String userId) {
+        if (userId == null) return false;
+        for (MsgSegment segment : segments)
+            if (segment instanceof MsgSegment.At(String id) && userId.equals(id)) return true;
+        return false;
     }
 
     /**
@@ -66,11 +92,10 @@ public record MsgContent(List<MsgSegment> segments) {
      * @return the mentioned user ids, in segment order
      */
     public List<String> atIds() {
-        return segments.stream()
-                .filter(MsgSegment.At.class::isInstance)
-                .map(MsgSegment.At.class::cast)
-                .map(MsgSegment.At::userId)
-                .toList();
+        List<String> ids = new ArrayList<>();
+        for (MsgSegment segment : segments)
+            if (segment instanceof MsgSegment.At(String id)) ids.add(id);
+        return List.copyOf(ids);
     }
 
     /**
@@ -80,12 +105,9 @@ public record MsgContent(List<MsgSegment> segments) {
      * @return the replied message id, or null when absent
      */
     public String replyId() {
-        return segments.stream()
-                .filter(MsgSegment.Reply.class::isInstance)
-                .map(MsgSegment.Reply.class::cast)
-                .map(MsgSegment.Reply::messageId)
-                .findFirst()
-                .orElse(null);
+        for (MsgSegment segment : segments)
+            if (segment instanceof MsgSegment.Reply(String id)) return id;
+        return null;
     }
 
     // ════ Builder ═════════════════
@@ -141,6 +163,7 @@ public record MsgContent(List<MsgSegment> segments) {
          * @param bytes the raw image bytes
          */
         public Builder imageBase64(byte[] bytes) {
+            if (bytes == null) throw SpiException.invalid("Missing image bytes");
             return image(BASE64_PREFIX + Base64.getEncoder().encodeToString(bytes));
         }
 
@@ -151,6 +174,7 @@ public record MsgContent(List<MsgSegment> segments) {
          * @param base64 the base64 payload without the prefix
          */
         public Builder imageBase64(String base64) {
+            if (base64 == null) throw SpiException.invalid("Missing base64 payload");
             return image(BASE64_PREFIX + base64);
         }
 

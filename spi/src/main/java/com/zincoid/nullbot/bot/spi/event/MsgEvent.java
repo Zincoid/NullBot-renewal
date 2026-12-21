@@ -39,10 +39,4 @@ public sealed interface MsgEvent extends BotEvent permits
      * <p>Whether the bot is mentioned.</p>
      */
     boolean at();
-
-    /**
-     * 首段是否为回复引用。
-     * <p>Whether the first segment is a reply quote.</p>
-     */
-    boolean reply();
 }

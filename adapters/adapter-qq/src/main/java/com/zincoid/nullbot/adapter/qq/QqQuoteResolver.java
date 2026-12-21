@@ -69,7 +69,7 @@ public class QqQuoteResolver {
         String text = element.path("content").asText("");
         List<QqModels.Attachment> attachments = attachmentsOf(element.get("attachments"));
         MsgContent content = QqMapper.quotedContent(text, attachments, selfId);
-        if (content.segments().isEmpty()) return null;
+        if (content.isEmpty()) return null;
         QqModels.Author author = http.read(element.get("author"), QqModels.Author.class);
         if (author == null) {
             JsonNode container = quoteContainer(elements, 0);

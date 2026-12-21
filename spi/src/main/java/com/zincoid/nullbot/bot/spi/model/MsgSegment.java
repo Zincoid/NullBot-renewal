@@ -1,5 +1,7 @@
 package com.zincoid.nullbot.bot.spi.model;
 
+import com.zincoid.nullbot.bot.spi.SpiException;
+
 /**
  * 消息段模型。
  * <p>Message segment model.</p>
@@ -19,6 +21,10 @@ public sealed interface MsgSegment permits
      * @param text the text content
      */
     record Text(String text) implements MsgSegment {
+
+        public Text {
+            if (text == null) throw SpiException.invalid("Missing text");
+        }
     }
 
     /**
@@ -53,6 +59,10 @@ public sealed interface MsgSegment permits
      */
     record Image(String url, String file) implements Media {
 
+        public Image {
+            if (url == null) throw SpiException.invalid("Missing url");
+        }
+
         public Image(String url) {
             this(url, null);
         }
@@ -66,6 +76,10 @@ public sealed interface MsgSegment permits
      * @param file original filename, nullable
      */
     record Video(String url, String file) implements Media {
+
+        public Video {
+            if (url == null) throw SpiException.invalid("Missing url");
+        }
 
         public Video(String url) {
             this(url, null);
@@ -81,6 +95,10 @@ public sealed interface MsgSegment permits
      */
     record Voice(String url, String file) implements Media {
 
+        public Voice {
+            if (url == null) throw SpiException.invalid("Missing url");
+        }
+
         public Voice(String url) {
             this(url, null);
         }
@@ -93,6 +111,10 @@ public sealed interface MsgSegment permits
      * @param userId mentioned user's id
      */
     record At(String userId) implements MsgSegment {
+
+        public At {
+            if (userId == null) throw SpiException.invalid("Missing userId");
+        }
     }
 
     /**
@@ -102,6 +124,10 @@ public sealed interface MsgSegment permits
      * @param messageId the quoted message id
      */
     record Reply(String messageId) implements MsgSegment {
+
+        public Reply {
+            if (messageId == null) throw SpiException.invalid("Missing messageId");
+        }
     }
 
     /**
@@ -111,6 +137,10 @@ public sealed interface MsgSegment permits
      * @param id the face id
      */
     record Face(String id) implements MsgSegment {
+
+        public Face {
+            if (id == null) throw SpiException.invalid("Missing id");
+        }
     }
 
     /**
@@ -118,8 +148,12 @@ public sealed interface MsgSegment permits
      * <p>Unmodeled segment fallback.</p>
      *
      * @param type the original type
-     * @param cq   the raw CQ code
+     * @param data the raw data, nullable
      */
-    record Raw(String type, String cq) implements MsgSegment {
+    record Raw(String type, String data) implements MsgSegment {
+
+        public Raw {
+            if (type == null) throw SpiException.invalid("Missing type");
+        }
     }
 }
