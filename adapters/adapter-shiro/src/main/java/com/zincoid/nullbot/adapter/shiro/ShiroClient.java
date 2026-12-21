@@ -13,6 +13,7 @@ import com.zincoid.nullbot.bot.spi.model.MsgContent;
 import com.zincoid.nullbot.bot.spi.model.MsgDetail;
 import com.zincoid.nullbot.bot.spi.model.UserInfo;
 import com.zincoid.nullbot.bot.spi.port.BotClient;
+import com.zincoid.nullbot.bot.spi.port.SpiException;
 
 import java.util.List;
 
@@ -147,12 +148,12 @@ public class ShiroClient implements BotClient {
         try {
             return Long.parseLong(id);
         } catch (NumberFormatException e) {
-            throw new ShiroException("Malformed id: " + id);
+            throw SpiException.invalid("Malformed id: " + id, e);
         }
     }
 
     private static <T> T required(T value, String name) {
-        if (value == null) throw new ShiroException("Missing value: " + name);
+        if (value == null) throw SpiException.failure("Missing value: " + name);
         return value;
     }
 
@@ -167,6 +168,6 @@ public class ShiroClient implements BotClient {
 
     private static void checkCode(Integer retCode) {
         if (retCode == null || retCode != 0)
-            throw new ShiroException("Call failed: retCode=" + retCode);
+            throw SpiException.failure("Call failed: retCode=" + retCode);
     }
 }

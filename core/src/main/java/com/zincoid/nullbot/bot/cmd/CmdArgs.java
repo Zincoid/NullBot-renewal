@@ -1,6 +1,7 @@
 package com.zincoid.nullbot.bot.cmd;
 
 import com.zincoid.nullbot.module.i18n.Text;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.Language;
 import lombok.Getter;
 
@@ -258,26 +259,26 @@ public final class CmdArgs {
         }
     }
 
-    private CmdWarnException missingArg() {
-        return new CmdWarnException(Text.ARG_MISSING.of(language));
+    private CmdException missingArg() {
+        return CmdException.warn(Text.ARG_MISSING.of(language));
     }
 
-    private CmdWarnException formatError() {
-        return new CmdWarnException(Text.ARG_MALFORMED.of(language));
+    private CmdException formatError() {
+        return CmdException.warn(Text.ARG_MALFORMED.of(language));
     }
 
-    private CmdWarnException missingOpt(String name, String alias) {
-        return new CmdWarnException(alias != null
+    private CmdException missingOpt(String name, String alias) {
+        return CmdException.warn(alias != null
                 ? Text.ARG_MISSING_OPTION.of(language, name, alias)
                 : Text.ARG_MISSING_OPTION_ALIAS.of(language, name));
     }
 
     private static void checkOpt(String name, String alias) {
         if (name == null || name.length() < 2 || name.startsWith("-"))
-            throw new CmdException(
+            throw BotException.invalid(
                     "Long option name must be at least 2 characters and not start with '-': " + name);
         if (alias != null && (alias.length() != 1 || !Character.isLetter(alias.charAt(0))))
-            throw new CmdException("Short option alias must be a single letter: " + alias);
+            throw BotException.invalid("Short option alias must be a single letter: " + alias);
     }
 
     private static boolean tryParseOpt(String p, Map<String, String> opt) {

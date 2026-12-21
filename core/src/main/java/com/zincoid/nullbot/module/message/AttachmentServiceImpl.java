@@ -3,6 +3,7 @@ package com.zincoid.nullbot.module.message;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.zincoid.nullbot.module.file.FileStorage;
 import com.zincoid.nullbot.module.http.UrlDownloader;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.mapper.AttachmentMapper;
 import com.zincoid.nullbot.platform.persistence.po.Attachment;
 import lombok.RequiredArgsConstructor;
@@ -35,14 +36,14 @@ public class AttachmentServiceImpl extends ServiceImpl<AttachmentMapper, Attachm
     @Override
     public Attachment save(String messageId, String userId, String url, String original) {
         if (messageId == null || messageId.isBlank())
-            throw new AttachmentException("Missing key: messageId");
+            throw BotException.invalid("Missing key: messageId");
         if (userId == null || userId.isBlank())
-            throw new AttachmentException("Missing key: userId");
+            throw BotException.invalid("Missing key: userId");
         FileStorage.StoredFile saved;
         try (InputStream in = UrlDownloader.open(url)) {
             saved = fileStorage.save(original, in);
         } catch (IOException e) {
-            throw new AttachmentException("Failed to store attachment: " + original, e);
+            throw BotException.internal("Failed to store attachment: " + original, e);
         }
         Attachment attachment = Attachment.builder()
                 .messageId(messageId)
@@ -56,7 +57,7 @@ public class AttachmentServiceImpl extends ServiceImpl<AttachmentMapper, Attachm
             save(attachment);
         } catch (RuntimeException e) {
             deleteQuietly(saved.stored());
-            throw new AttachmentException("Failed to save attachment record: " + saved.original(), e);
+            throw BotException.internal("Failed to save attachment record: " + saved.original(), e);
         }
         log.debug("Attachment saved: {}", attachment.getId());
         return attachment;
@@ -66,23 +67,23 @@ public class AttachmentServiceImpl extends ServiceImpl<AttachmentMapper, Attachm
 
     @Override
     public byte[] read(Attachment attachment) {
-        if (attachment == null) throw new AttachmentException("Missing key: attachment");
+        if (attachment == null) throw BotException.invalid("Missing key: attachment");
         try {
             return fileStorage.read(attachment.getStored());
         } catch (IOException e) {
-            throw new AttachmentException("Failed to read attachment: " + attachment.getStored(), e);
+            throw BotException.internal("Failed to read attachment: " + attachment.getStored(), e);
         }
     }
 
     @Override
     public String uri(Attachment attachment) {
-        if (attachment == null) throw new AttachmentException("Missing key: attachment");
+        if (attachment == null) throw BotException.invalid("Missing key: attachment");
         return fileStorage.uri(attachment.getStored());
     }
 
     @Override
     public Path path(Attachment attachment) {
-        if (attachment == null) throw new AttachmentException("Missing key: attachment");
+        if (attachment == null) throw BotException.invalid("Missing key: attachment");
         return fileStorage.path(attachment.getStored());
     }
 
@@ -91,7 +92,7 @@ public class AttachmentServiceImpl extends ServiceImpl<AttachmentMapper, Attachm
     @Override
     public List<Attachment> listByMessageId(String messageId) {
         if (messageId == null || messageId.isBlank())
-            throw new AttachmentException("Missing key: messageId");
+            throw BotException.invalid("Missing key: messageId");
         return lambdaQuery()
                 .eq(Attachment::getMessageId, messageId)
                 .orderByAsc(Attachment::getId)

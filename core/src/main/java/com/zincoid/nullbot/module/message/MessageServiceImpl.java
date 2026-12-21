@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.zincoid.nullbot.module.config.Conf;
 import com.zincoid.nullbot.module.config.ConfigService;
 import com.zincoid.nullbot.module.memory.MemoryService;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.MessageStatus;
 import com.zincoid.nullbot.platform.persistence.mapper.MessageMapper;
 import com.zincoid.nullbot.platform.persistence.po.Message;
@@ -68,19 +69,19 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
     @Override
     public Message record(Message message) {
         if (message == null)
-            throw new MessageException("Missing key: message");
+            throw BotException.invalid("Missing key: message");
         if (message.getId() == null || message.getId().isBlank())
-            throw new MessageException("Missing key: id");
+            throw BotException.invalid("Missing key: id");
         if (message.getChatId() == null || message.getChatId().isBlank())
-            throw new MessageException("Missing key: chatId");
+            throw BotException.invalid("Missing key: chatId");
         if (message.getUserId() == null || message.getUserId().isBlank())
-            throw new MessageException("Missing key: userId");
+            throw BotException.invalid("Missing key: userId");
         if (message.getRole() == null)
-            throw new MessageException("Missing key: role");
+            throw BotException.invalid("Missing key: role");
         if (message.getNickname() == null)
-            throw new MessageException("Missing key: nickname");
+            throw BotException.invalid("Missing key: nickname");
         if (message.getContent() == null || message.getContent().isEmpty())
-            throw new MessageException("Missing content");
+            throw BotException.invalid("Missing content");
         if (message.getStatus() == null)
             message.setStatus(MessageStatus.UNREAD);
         message.setReasoning(message.getReasoning() == null || message.getReasoning().isEmpty()
@@ -112,7 +113,7 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
     @Override
     public int windowSize() {
         int size = configService.getInt(Conf.MESSAGE_HISTORY_MAX_LENGTH);
-        if (size <= 0) throw new MessageException("Malformed value: " + size);
+        if (size <= 0) throw BotException.invalid("Malformed value: " + size);
         return size;
     }
 
@@ -303,6 +304,6 @@ public class MessageServiceImpl extends ServiceImpl<MessageMapper, Message> impl
      */
     private static void requireChatId(String chatId) {
         if (chatId == null || chatId.isBlank())
-            throw new MessageException("Missing key: chatId");
+            throw BotException.invalid("Missing key: chatId");
     }
 }

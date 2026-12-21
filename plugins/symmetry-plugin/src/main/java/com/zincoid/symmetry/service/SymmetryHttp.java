@@ -1,7 +1,7 @@
 package com.zincoid.symmetry.service;
 
-import com.zincoid.nullbot.module.http.HttpException;
 import com.zincoid.nullbot.module.http.HttpService;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.symmetry.SymmetryException;
 import lombok.RequiredArgsConstructor;
 
@@ -32,7 +32,7 @@ public final class SymmetryHttp {
     public HttpService.Response get(String url) {
         try {
             return http.get(url, OPTIONS);
-        } catch (HttpException e) {
+        } catch (BotException e) {
             throw new SymmetryException("Image download failed", e);
         }
     }

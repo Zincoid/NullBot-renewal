@@ -5,15 +5,14 @@ import com.zincoid.nullbot.console.dto.UserSettingUpdate;
 import com.zincoid.nullbot.console.dto.UserSettingView;
 import com.zincoid.nullbot.console.dto.UserUpdate;
 import com.zincoid.nullbot.console.dto.UserView;
-import com.zincoid.nullbot.console.exception.ConsoleException;
 import com.zincoid.nullbot.module.common.UserService;
 import com.zincoid.nullbot.module.setting.UserSettingService;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.po.User;
 import com.zincoid.nullbot.platform.persistence.po.UserSetting;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -140,7 +139,7 @@ public class UserController {
 
     private User user(String id) {
         User user = userService.getById(id);
-        if (user == null) throw new ConsoleException(HttpStatus.NOT_FOUND, "User not found: " + id);
+        if (user == null) throw BotException.notFound("User not found: " + id);
         return user;
     }
 }

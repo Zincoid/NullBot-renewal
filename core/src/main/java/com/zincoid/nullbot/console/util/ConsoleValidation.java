@@ -1,8 +1,7 @@
 package com.zincoid.nullbot.console.util;
 
 import com.zincoid.nullbot.bot.plugin.loader.PluginJarName;
-import com.zincoid.nullbot.console.exception.ConsoleException;
-import org.springframework.http.HttpStatus;
+import com.zincoid.nullbot.platform.exception.BotException;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
@@ -27,7 +26,7 @@ public final class ConsoleValidation {
         if (raw == null) return null;
         String value = raw.trim();
         if (value.length() > max)
-            throw new ConsoleException(HttpStatus.BAD_REQUEST, field + " too long");
+            throw BotException.invalid(field + " too long");
         return value.isEmpty() ? null : value;
     }
 
@@ -43,7 +42,7 @@ public final class ConsoleValidation {
     public static String required(String raw, int max, String field) {
         String value = text(raw, max, field);
         if (value == null)
-            throw new ConsoleException(HttpStatus.BAD_REQUEST, "Missing " + field);
+            throw BotException.invalid("Missing " + field);
         return value;
     }
 
@@ -56,7 +55,7 @@ public final class ConsoleValidation {
      */
     public static String pluginJar(String jar) {
         if (!PluginJarName.isValid(jar))
-            throw new ConsoleException(HttpStatus.BAD_REQUEST, "Invalid plugin jar: " + jar);
+            throw BotException.invalid("Invalid plugin jar: " + jar);
         return jar;
     }
 
@@ -69,7 +68,7 @@ public final class ConsoleValidation {
      */
     public static MultipartFile requiredFile(MultipartFile file) {
         if (file == null || file.isEmpty())
-            throw new ConsoleException(HttpStatus.BAD_REQUEST, "Empty file");
+            throw BotException.invalid("Empty file");
         return file;
     }
 }

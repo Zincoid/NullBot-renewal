@@ -1,6 +1,7 @@
 package com.zincoid.nullbot.module.config;
 
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.mapper.ConfigMapper;
 import com.zincoid.nullbot.platform.persistence.po.Config;
 import lombok.extern.slf4j.Slf4j;
@@ -21,7 +22,7 @@ public class ConfigServiceImpl extends ServiceImpl<ConfigMapper, Config> impleme
 
     @Override
     public Config get(Conf conf) {
-        if (conf == null) throw new ConfigException("Missing key: conf");
+        if (conf == null) throw BotException.invalid("Missing key: conf");
         return lambdaQuery().eq(Config::getKey, conf.getKey()).one();
     }
 
@@ -48,7 +49,7 @@ public class ConfigServiceImpl extends ServiceImpl<ConfigMapper, Config> impleme
     @Override
     public void update(Conf conf, String value) {
         Config config = get(conf);
-        if (config == null) throw new ConfigException("Config not found: " + conf.getKey());
+        if (config == null) throw BotException.notFound("Config not found: " + conf.getKey());
         value = conf.normalize(value);
         if (Objects.equals(value, config.getValue())) return;
         lambdaUpdate()
@@ -64,7 +65,7 @@ public class ConfigServiceImpl extends ServiceImpl<ConfigMapper, Config> impleme
     @Override
     public void delete(Conf conf) {
         Config config = get(conf);
-        if (config == null) throw new ConfigException("Config not found: " + conf.getKey());
+        if (config == null) throw BotException.notFound("Config not found: " + conf.getKey());
         removeById(config.getId());
         log.info("Config deleted: {}", conf.getKey());
     }

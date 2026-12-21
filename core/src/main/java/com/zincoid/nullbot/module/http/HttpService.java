@@ -1,5 +1,7 @@
 package com.zincoid.nullbot.module.http;
 
+import com.zincoid.nullbot.platform.exception.BotException;
+
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.LinkedHashMap;
@@ -91,8 +93,8 @@ public interface HttpService {
     /**
      * HTTP 请求选项，不可变；通过 {@link #defaults()} 和 {@code with*} 方法构建。
      * <p>Immutable HTTP request options built through {@link #defaults()} and {@code with*} methods.</p>
-     * <p>无效参数抛出 {@link HttpException}。</p>
-     * <p>Invalid arguments raise {@link HttpException}.</p>
+     * <p>无效参数抛出 {@link BotException}。</p>
+     * <p>Invalid arguments raise {@link BotException}.</p>
      */
     final class Options {
 
@@ -123,9 +125,9 @@ public interface HttpService {
             this.connectTimeout = positive(connectTimeout, "connect timeout");
             this.requestTimeout = positive(requestTimeout, "request timeout");
             if (retries < 0 || retries > MAX_RETRIES)
-                throw new HttpException("Retries must be 0-" + MAX_RETRIES + ": " + retries);
+                throw BotException.invalid("Retries must be 0-" + MAX_RETRIES + ": " + retries);
             if (maxBytes < 1 || maxBytes == Integer.MAX_VALUE)
-                throw new HttpException("Invalid max bytes: " + maxBytes);
+                throw BotException.invalid("Invalid max bytes: " + maxBytes);
             this.retries = retries;
             this.maxBytes = maxBytes;
             this.proxy = proxy == null ? "" : proxy;
@@ -211,9 +213,9 @@ public interface HttpService {
          */
         public Options withHeader(String name, String value) {
             if (name == null || name.isBlank())
-                throw new HttpException("Blank header name");
+                throw BotException.invalid("Blank header name");
             if (value == null)
-                throw new HttpException("Null header value: " + name);
+                throw BotException.invalid("Null header value: " + name);
             Map<String, String> copy = new LinkedHashMap<>(headers);
             copy.put(name, value);
             return new Options(copy, connectTimeout, requestTimeout, retries, maxBytes, proxy);
@@ -231,9 +233,9 @@ public interface HttpService {
             Map<String, String> copy = new LinkedHashMap<>(headers);
             values.forEach((name, value) -> {
                 if (name == null || name.isBlank())
-                    throw new HttpException("Blank header name");
+                    throw BotException.invalid("Blank header name");
                 if (value == null)
-                    throw new HttpException("Null header value: " + name);
+                    throw BotException.invalid("Null header value: " + name);
                 copy.put(name, value);
             });
             return new Options(copy, connectTimeout, requestTimeout, retries, maxBytes, proxy);
@@ -300,7 +302,7 @@ public interface HttpService {
 
         private static Duration positive(Duration value, String name) {
             if (value == null || value.isZero() || value.isNegative())
-                throw new HttpException("Invalid " + name + ": " + value);
+                throw BotException.invalid("Invalid " + name + ": " + value);
             return value;
         }
     }

@@ -2,12 +2,11 @@ package com.zincoid.nullbot.console.controller;
 
 import com.zincoid.nullbot.console.dto.PageView;
 import com.zincoid.nullbot.console.dto.QuoteView;
-import com.zincoid.nullbot.console.exception.ConsoleException;
 import com.zincoid.nullbot.module.common.QuoteService;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.po.Quote;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -59,7 +58,7 @@ public class QuoteController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         Quote quote = quoteService.getById(id);
-        if (quote == null) throw new ConsoleException(HttpStatus.NOT_FOUND, "Quote not found: " + id);
+        if (quote == null) throw BotException.notFound("Quote not found: " + id);
         quoteService.delete(id);
         return ResponseEntity.noContent().build();
     }

@@ -1,6 +1,7 @@
 package com.zincoid.nullbot.module.render;
 
 import com.zincoid.nullbot.module.render.svg.SvgRasterizer;
+import com.zincoid.nullbot.platform.exception.BotException;
 import gg.jte.ContentType;
 import gg.jte.TemplateEngine;
 import gg.jte.output.StringOutput;
@@ -68,15 +69,15 @@ public class JteSvgRenderer implements PluginRenderer {
 
     @Override
     public byte[] template(String template, Map<String, Object> model) {
-        if (template == null || template.isBlank()) throw new RenderException("Missing key: template");
+        if (template == null || template.isBlank()) throw BotException.invalid("Missing key: template");
         try {
             StringOutput output = new StringOutput();
             engine.render(template, model == null ? Map.of() : model, output);
             return rasterizer.png(output.toString());
-        } catch (RenderException e) {
+        } catch (BotException e) {
             throw e;
         } catch (RuntimeException | LinkageError e) {
-            throw new RenderException("Failed to render template: " + template, e);
+            throw BotException.internal("Failed to render template: " + template, e);
         }
     }
 

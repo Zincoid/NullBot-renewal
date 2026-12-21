@@ -5,6 +5,7 @@ import com.zincoid.nullbot.bot.spi.model.MsgContent;
 import com.zincoid.nullbot.bot.spi.model.MsgDetail;
 import com.zincoid.nullbot.bot.spi.model.UserInfo;
 import com.zincoid.nullbot.bot.spi.port.BotClient;
+import com.zincoid.nullbot.bot.spi.port.SpiException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -54,14 +55,14 @@ public class StdinClient implements BotClient {
     @Override
     public MsgDetail getMsg(String messageId) {
         MsgDetail msg = messages.get(messageId);
-        if (msg == null) throw new StdinException("Unknown message id: " + messageId);
+        if (msg == null) throw SpiException.failure("Unknown message id: " + messageId);
         return msg;
     }
 
     @Override
     public void recall(String messageId) {
         MsgDetail msg = messages.remove(messageId);
-        if (msg == null) throw new StdinException("Unknown message id: " + messageId);
+        if (msg == null) throw SpiException.failure("Unknown message id: " + messageId);
         log.info("Recall message {}", messageId);
     }
 

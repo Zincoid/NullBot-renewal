@@ -1,10 +1,10 @@
 package com.zincoid.nullbot.bot.aichat.tool;
 
-import com.zincoid.nullbot.module.ai.AiException;
 import com.zincoid.nullbot.module.ai.tool.Tool;
 import com.zincoid.nullbot.module.ai.tool.ToolHost;
 import com.zincoid.nullbot.module.ai.tool.ToolDefinition;
 import com.zincoid.nullbot.module.ai.tool.ToolRes;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.util.JsonUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.InvalidMediaTypeException;
@@ -15,7 +15,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetAddress;
 import java.net.URI;
-import java.net.UnknownHostException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -111,25 +110,25 @@ public class Web implements Tool {
                 String location = response.headers().firstValue("Location").orElse(null);
                 response.body().close();
                 if (location == null || location.isBlank())
-                    throw new AiException("Redirect without Location");
+                    throw BotException.external("Redirect without Location");
                 uri = uri.resolve(location);
                 continue;
             }
             String contentType = response.headers().firstValue("Content-Type").orElse("");
             if (status != 200) {
                 response.body().close();
-                throw new AiException("HTTP %d".formatted(status));
+                throw BotException.external("HTTP %d".formatted(status));
             }
             String type = contentType.toLowerCase(Locale.ROOT);
             if (!type.contains("text/html") && !type.contains("text/plain")) {
                 response.body().close();
-                throw new AiException("Unsupported Content-Type: %s, only HTML/text pages are supported".formatted(contentType));
+                throw BotException.external("Unsupported Content-Type: %s, only HTML/text pages are supported".formatted(contentType));
             }
             try (InputStream body = response.body()) {
                 return new String(body.readNBytes(MAX_BODY_BYTES), charset(contentType));
             }
         }
-        throw new AiException("Too many redirects: " + MAX_REDIRECTS);
+        throw BotException.external("Too many redirects: " + MAX_REDIRECTS);
     }
 
     /**
@@ -137,15 +136,15 @@ public class Web implements Tool {
      * <p>Validates the request URI, rejecting non-http/https targets and local or private hosts.</p>
      *
      * @param uri the request URI
-     * @throws UnknownHostException when the host cannot be resolved
+     * @throws IOException when the host cannot be resolved
      */
-    private static void validate(URI uri) throws UnknownHostException {
+    private static void validate(URI uri) throws IOException {
         String scheme = uri.getScheme();
         if (scheme == null || (!scheme.equalsIgnoreCase("http") && !scheme.equalsIgnoreCase("https")))
-            throw new AiException("Unsupported URL scheme, only http/https is allowed");
+            throw BotException.invalid("Unsupported URL scheme, only http/https is allowed");
         String host = uri.getHost();
         if (host == null || host.isBlank())
-            throw new AiException("Missing URL host");
+            throw BotException.invalid("Missing URL host");
         if (host.startsWith("[") && host.endsWith("]"))
             host = host.substring(1, host.length() - 1);
         for (InetAddress address : InetAddress.getAllByName(host)) {
@@ -154,7 +153,7 @@ public class Web implements Tool {
                     || address.isLinkLocalAddress() || address.isSiteLocalAddress()
                     || address.isMulticastAddress()
                     || (bytes.length == 16 && (bytes[0] & 0xFE) == 0xFC))
-                throw new AiException("Blocked URL host: " + host);
+                throw BotException.invalid("Blocked URL host: " + host);
         }
     }
 

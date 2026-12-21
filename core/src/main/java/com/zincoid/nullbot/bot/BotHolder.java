@@ -2,6 +2,7 @@ package com.zincoid.nullbot.bot;
 
 import com.zincoid.nullbot.bot.spi.port.BotClient;
 import com.zincoid.nullbot.bot.spi.port.BotLifecycle;
+import com.zincoid.nullbot.platform.exception.BotException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -25,7 +26,7 @@ public class BotHolder implements BotLifecycle {
     @Override
     public synchronized void online(String selfId, BotClient client) {
         if (entry != null)
-            throw new BotException("Bot already online: " + entry.selfId());
+            throw BotException.conflict("Bot already online: " + entry.selfId());
         entry = new Entry(selfId, client);
         log.info("Bot online: {}", selfId);
     }
@@ -54,11 +55,10 @@ public class BotHolder implements BotLifecycle {
      * 获取当前在线账号的出站端口。
      * <p>Returns the outbound port of the online account.</p>
      *
-     * @return the outbound port
+     * @return the outbound port, or null when offline
      */
     public synchronized BotClient getClient() {
-        if (entry == null) throw new BotException("Bot offline");
-        return entry.client();
+        return entry == null ? null : entry.client();
     }
 
     /**

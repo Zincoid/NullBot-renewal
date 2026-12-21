@@ -2,7 +2,7 @@ package com.zincoid.nullbot.platform.util;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zincoid.nullbot.platform.exception.PlatformException;
+import com.zincoid.nullbot.platform.exception.BotException;
 
 /**
  * JSON 解析工具。
@@ -29,7 +29,7 @@ public final class JsonUtils {
         try {
             return MAPPER.readValue(json, type);
         } catch (Exception e) {
-            throw new PlatformException("Malformed JSON: " + json, e);
+            throw BotException.invalid("Malformed JSON: " + json, e);
         }
     }
 }

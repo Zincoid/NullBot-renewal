@@ -3,14 +3,14 @@ package com.zincoid.nullbot.bot.cmd.builtin.admin;
 import com.zincoid.nullbot.bot.cmd.Cmd;
 import com.zincoid.nullbot.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.bot.cmd.CmdContext;
+import com.zincoid.nullbot.bot.cmd.CmdException;
 import com.zincoid.nullbot.bot.cmd.CmdMapping;
-import com.zincoid.nullbot.bot.cmd.CmdWarnException;
 import com.zincoid.nullbot.bot.spi.event.GroupMsgEvent;
 import com.zincoid.nullbot.bot.spi.event.PrivateMsgEvent;
 import com.zincoid.nullbot.module.config.Conf;
-import com.zincoid.nullbot.module.config.ConfigException;
 import com.zincoid.nullbot.module.config.ConfigService;
 import com.zincoid.nullbot.module.i18n.Text;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.Access;
 import com.zincoid.nullbot.platform.persistence.enums.Language;
 import lombok.RequiredArgsConstructor;
@@ -77,8 +77,8 @@ public class ConfigCmd implements Cmd {
     private void save(Conf conf, String value) {
         try {
             configService.update(conf, value);
-        } catch (ConfigException e) {
-            throw new CmdWarnException(e.getMessage());
+        } catch (BotException e) {
+            throw CmdException.warn(e.getMessage());
         }
     }
 

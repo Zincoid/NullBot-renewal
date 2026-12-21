@@ -2,6 +2,7 @@ package com.zincoid.nullbot.module.common;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.mapper.QuoteMapper;
 import com.zincoid.nullbot.platform.persistence.po.Quote;
 import com.zincoid.nullbot.platform.util.PageUtils;
@@ -29,9 +30,9 @@ public class QuoteServiceImpl extends ServiceImpl<QuoteMapper, Quote> implements
 
     @Override
     public Quote add(String userId, String nickname, String text) {
-        if (userId == null || userId.isBlank()) throw new CommonException("Missing key: userId");
-        if (nickname == null) throw new CommonException("Missing key: nickname");
-        if (text == null || text.isBlank()) throw new CommonException("Missing key: text");
+        if (userId == null || userId.isBlank()) throw BotException.invalid("Missing key: userId");
+        if (nickname == null) throw BotException.invalid("Missing key: nickname");
+        if (text == null || text.isBlank()) throw BotException.invalid("Missing key: text");
         Quote quote = Quote.builder()
                 .time(LocalDateTime.now())
                 .userId(userId)
@@ -47,8 +48,8 @@ public class QuoteServiceImpl extends ServiceImpl<QuoteMapper, Quote> implements
 
     @Override
     public void delete(Long id) {
-        if (id == null) throw new CommonException("Missing key: id");
-        if (!removeById(id)) throw new CommonException("Quote not found: " + id);
+        if (id == null) throw BotException.invalid("Missing key: id");
+        if (!removeById(id)) throw BotException.notFound("Quote not found: " + id);
         log.info("Quote deleted: {}", id);
     }
 
@@ -64,7 +65,7 @@ public class QuoteServiceImpl extends ServiceImpl<QuoteMapper, Quote> implements
 
     @Override
     public Quote random(String userId) {
-        if (userId == null || userId.isBlank()) throw new CommonException("Missing key: userId");
+        if (userId == null || userId.isBlank()) throw BotException.invalid("Missing key: userId");
         long count = lambdaQuery().eq(Quote::getUserId, userId).count();
         if (count == 0) return null;
         long offset = ThreadLocalRandom.current().nextLong(count);

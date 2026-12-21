@@ -3,9 +3,9 @@ package com.zincoid.nullbot.console.controller;
 import com.zincoid.nullbot.console.dto.GroupKeywordCreate;
 import com.zincoid.nullbot.console.dto.GroupKeywordUpdate;
 import com.zincoid.nullbot.console.dto.GroupKeywordView;
-import com.zincoid.nullbot.console.exception.ConsoleException;
 import com.zincoid.nullbot.console.util.ConsoleValidation;
 import com.zincoid.nullbot.module.setting.GroupKeywordService;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.po.GroupKeyword;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
@@ -146,7 +146,7 @@ public class GroupKeywordController {
     private GroupKeyword rule(String groupId, Long id) {
         GroupKeyword rule = groupKeywordService.getById(id);
         if (rule == null || !groupId.equals(rule.getGroupId()))
-            throw new ConsoleException(HttpStatus.NOT_FOUND, "Keyword not found: " + id);
+            throw BotException.notFound("Keyword not found: " + id);
         return rule;
     }
 

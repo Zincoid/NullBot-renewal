@@ -1,6 +1,6 @@
 package com.zincoid.nullbot.module.ai.agent;
 
-import com.zincoid.nullbot.module.ai.AiException;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.Effort;
 
 /**
@@ -17,8 +17,8 @@ public record ChatOptions(Effort effort, int maxTokens, int maxToolCalls,
                           boolean episodicMemoryEnabled, boolean semanticMemoryEnabled) {
 
     public ChatOptions {
-        if (effort == null) throw new AiException("Missing key: effort");
-        if (maxTokens <= 0) throw new AiException("Malformed value: " + maxTokens);
-        if (maxToolCalls < 0) throw new AiException("Malformed value: " + maxToolCalls);
+        if (effort == null) throw BotException.invalid("Missing key: effort");
+        if (maxTokens <= 0) throw BotException.invalid("Malformed value: " + maxTokens);
+        if (maxToolCalls < 0) throw BotException.invalid("Malformed value: " + maxToolCalls);
     }
 }

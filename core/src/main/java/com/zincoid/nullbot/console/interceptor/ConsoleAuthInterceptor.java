@@ -1,12 +1,12 @@
 package com.zincoid.nullbot.console.interceptor;
 
-import com.zincoid.nullbot.console.exception.ConsoleException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import java.nio.charset.StandardCharsets;
@@ -43,6 +43,6 @@ public class ConsoleAuthInterceptor implements HandlerInterceptor {
                 token.getBytes(StandardCharsets.UTF_8)))
             return true;
         log.warn("Console request denied: {} {}", request.getMethod(), request.getRequestURI());
-        throw new ConsoleException(HttpStatus.UNAUTHORIZED, "Invalid console token");
+        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid console token");
     }
 }

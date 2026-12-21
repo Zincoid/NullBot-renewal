@@ -1,6 +1,6 @@
 package com.zincoid.nullbot.bot.plugin.loader;
 
-import com.zincoid.nullbot.bot.plugin.PluginException;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.util.AtomicFiles;
 import lombok.extern.slf4j.Slf4j;
 
@@ -167,7 +167,7 @@ final class PluginStateStore {
         try {
             writeLines(file, "disabled-", names.stream().sorted().toList());
         } catch (IOException e) {
-            throw new PluginException("Cannot write plugin state: " + file, e);
+            throw BotException.internal("Cannot write plugin state: " + file, e);
         }
     }
 

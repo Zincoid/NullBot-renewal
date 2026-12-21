@@ -3,13 +3,12 @@ package com.zincoid.nullbot.console.controller;
 import com.zincoid.nullbot.console.dto.GroupUpdate;
 import com.zincoid.nullbot.console.dto.GroupView;
 import com.zincoid.nullbot.console.dto.PageView;
-import com.zincoid.nullbot.console.exception.ConsoleException;
 import com.zincoid.nullbot.module.common.GroupService;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.po.Group;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -97,7 +96,7 @@ public class GroupController {
 
     private Group group(String id) {
         Group group = groupService.getById(id);
-        if (group == null) throw new ConsoleException(HttpStatus.NOT_FOUND, "Group not found: " + id);
+        if (group == null) throw BotException.notFound("Group not found: " + id);
         return group;
     }
 }

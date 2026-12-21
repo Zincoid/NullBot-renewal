@@ -2,6 +2,7 @@ package com.zincoid.nullbot.adapter.stdin;
 
 import com.zincoid.nullbot.bot.spi.model.MsgContent;
 import com.zincoid.nullbot.bot.spi.model.MsgSegment;
+import com.zincoid.nullbot.bot.spi.port.SpiException;
 
 import java.util.stream.Collectors;
 
@@ -40,7 +41,7 @@ public final class StdinMapper {
     // ════ Helpers ═════════════════
 
     private static String required(String value, String key) {
-        if (value == null) throw new StdinException("Null value: " + key);
+        if (value == null) throw SpiException.invalid("Null value: " + key);
         return value;
     }
 }

@@ -1,15 +1,13 @@
 package com.zincoid.nullbot.console.service;
 
-import com.zincoid.nullbot.bot.plugin.PluginException;
 import com.zincoid.nullbot.bot.plugin.loader.PluginLoader;
 import com.zincoid.nullbot.console.dto.PluginConfigView;
 import com.zincoid.nullbot.console.dto.PluginDataResult;
 import com.zincoid.nullbot.console.dto.PluginDataView;
-import com.zincoid.nullbot.console.exception.ConsoleException;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.util.AtomicFiles;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.io.FilenameUtils;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -69,15 +67,13 @@ public class PluginDataService {
                 } catch (NoSuchFileException e) {
                     // The entry vanished between listing and reading its attributes.
                 } catch (IOException e) {
-                    throw new ConsoleException(HttpStatus.INTERNAL_SERVER_ERROR,
-                            "Cannot read plugin data entry: " + e.getMessage(), e);
+                    throw BotException.internal("Cannot read plugin data entry: " + e.getMessage(), e);
                 }
             });
         } catch (NoSuchFileException e) {
-            throw new ConsoleException(HttpStatus.NOT_FOUND, "Directory not found: " + path);
+            throw BotException.notFound("Directory not found: " + path);
         } catch (IOException e) {
-            throw new ConsoleException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Cannot list plugin data directory: " + e.getMessage(), e);
+            throw BotException.internal("Cannot list plugin data directory: " + e.getMessage(), e);
         }
         entries.sort(Comparator.comparing((PluginDataView.Entry value) -> !"dir".equals(value.type()))
                 .thenComparing(PluginDataView.Entry::name, String.CASE_INSENSITIVE_ORDER));
@@ -104,10 +100,9 @@ public class PluginDataService {
             Files.createDirectory(target);
             return entry(target);
         } catch (FileAlreadyExistsException e) {
-            throw new ConsoleException(HttpStatus.CONFLICT, "Folder already exists: " + folder);
+            throw BotException.conflict("Folder already exists: " + folder);
         } catch (IOException e) {
-            throw new ConsoleException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Cannot create folder: " + e.getMessage(), e);
+            throw BotException.internal("Cannot create folder: " + e.getMessage(), e);
         }
     }
 
@@ -122,7 +117,7 @@ public class PluginDataService {
      */
     public PluginDataResult upload(String jar, String path, List<MultipartFile> files) {
         if (files == null || files.isEmpty())
-            throw new ConsoleException(HttpStatus.BAD_REQUEST, "No files");
+            throw BotException.invalid("No files");
         Path root = root(jar);
         Path dir = directory(root, path);
         List<PluginDataResult.Item> items = new ArrayList<>();
@@ -138,7 +133,7 @@ public class PluginDataService {
                     throw new IOException("Target is a directory");
                 write(file, target);
                 items.add(new PluginDataResult.Item(targetName, true, null));
-            } catch (IOException | ConsoleException e) {
+            } catch (IOException | BotException e) {
                 items.add(failed(label, e));
             }
         }
@@ -158,7 +153,7 @@ public class PluginDataService {
      */
     public PluginDataResult delete(String jar, String path, List<String> names) {
         if (names == null || names.isEmpty())
-            throw new ConsoleException(HttpStatus.BAD_REQUEST, "Names are required");
+            throw BotException.invalid("Names are required");
         Path root = root(jar);
         Path dir = directory(root, path);
         List<PluginDataResult.Item> items = new ArrayList<>();
@@ -171,7 +166,7 @@ public class PluginDataService {
                     throw new IOException("Not found");
                 deleteRecursively(root, target, targetName);
                 items.add(new PluginDataResult.Item(targetName, true, null));
-            } catch (IOException | ConsoleException e) {
+            } catch (IOException | BotException e) {
                 items.add(failed(label, e));
             }
         }
@@ -192,10 +187,10 @@ public class PluginDataService {
         Path root = root(jar);
         Path target = resolve(root, path);
         if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS))
-            throw new ConsoleException(HttpStatus.NOT_FOUND, "File not found: " + path);
+            throw BotException.notFound("File not found: " + path);
         Path real = real(root, target, path);
         if (!Files.isRegularFile(real))
-            throw new ConsoleException(HttpStatus.NOT_FOUND, "File not found: " + path);
+            throw BotException.notFound("File not found: " + path);
         return target;
     }
 
@@ -215,13 +210,11 @@ public class PluginDataService {
             return new PluginConfigView("", false);
         try {
             if (Files.size(file) > MAX_CONFIG_BYTES)
-                throw new ConsoleException(HttpStatus.PAYLOAD_TOO_LARGE,
-                        "Plugin config is too large");
+                throw BotException.invalid("Plugin config is too large");
             return new PluginConfigView(
                     Files.readString(file, StandardCharsets.UTF_8), true);
         } catch (IOException e) {
-            throw new ConsoleException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Cannot read plugin config: " + e.getMessage(), e);
+            throw BotException.internal("Cannot read plugin config: " + e.getMessage(), e);
         }
     }
 
@@ -235,11 +228,9 @@ public class PluginDataService {
      */
     public PluginConfigView writeConfig(String jar, String content) {
         if (content == null)
-            throw new ConsoleException(HttpStatus.BAD_REQUEST,
-                    "Config content is required");
+            throw BotException.invalid("Config content is required");
         if (content.getBytes(StandardCharsets.UTF_8).length > MAX_CONFIG_BYTES)
-            throw new ConsoleException(HttpStatus.PAYLOAD_TOO_LARGE,
-                    "Plugin config is too large");
+            throw BotException.invalid("Plugin config is too large");
         validateProperties(content);
         Path root = root(jar);
         Path file = configFile(root);
@@ -253,8 +244,7 @@ public class PluginDataService {
             }
             return new PluginConfigView(content, true);
         } catch (IOException e) {
-            throw new ConsoleException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Cannot write plugin config: " + e.getMessage(), e);
+            throw BotException.internal("Cannot write plugin config: " + e.getMessage(), e);
         }
     }
 
@@ -262,39 +252,30 @@ public class PluginDataService {
         try {
             new Properties().load(new StringReader(content));
         } catch (IOException | IllegalArgumentException e) {
-            throw new ConsoleException(HttpStatus.BAD_REQUEST,
-                    "Invalid properties file: " + e.getMessage(), e);
+            throw BotException.invalid("Invalid properties file: " + e.getMessage(), e);
         }
     }
 
     private static Path configFile(Path root) {
         Path file = root.resolve(CONFIG_FILE);
         if (Files.isSymbolicLink(file))
-            throw new ConsoleException(HttpStatus.BAD_REQUEST,
-                    "Plugin config must not be a symbolic link");
+            throw BotException.invalid("Plugin config must not be a symbolic link");
         if (Files.exists(file, LinkOption.NOFOLLOW_LINKS)
                 && !Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS))
-            throw new ConsoleException(HttpStatus.BAD_REQUEST,
-                    "Plugin config is not a regular file");
+            throw BotException.invalid("Plugin config is not a regular file");
         return file;
     }
 
     // ════ Helpers ═════════════════
 
     private Path root(String jar) {
-        Path root;
-        try {
-            root = pluginLoader.dataDir(jar).orElseThrow(() ->
-                    new ConsoleException(HttpStatus.NOT_FOUND, "Plugin data unavailable: " + jar));
-        } catch (PluginException e) {
-            throw new ConsoleException(HttpStatus.BAD_REQUEST, e.getMessage());
-        }
+        Path root = pluginLoader.dataDir(jar).orElseThrow(() ->
+                BotException.notFound("Plugin data unavailable: " + jar));
         try {
             Files.createDirectories(root);
             return root.toRealPath();
         } catch (IOException e) {
-            throw new ConsoleException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Cannot access plugin data directory: " + e.getMessage(), e);
+            throw BotException.internal("Cannot access plugin data directory: " + e.getMessage(), e);
         }
     }
 
@@ -320,10 +301,10 @@ public class PluginDataService {
     private static Path directory(Path root, String relative) {
         Path path = resolve(root, relative);
         if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS))
-            throw new ConsoleException(HttpStatus.NOT_FOUND, "Directory not found: " + relative);
+            throw BotException.notFound("Directory not found: " + relative);
         Path real = real(root, path, relative);
         if (!Files.isDirectory(real))
-            throw new ConsoleException(HttpStatus.NOT_FOUND, "Directory not found: " + relative);
+            throw BotException.notFound("Directory not found: " + relative);
         return path;
     }
 
@@ -334,10 +315,9 @@ public class PluginDataService {
                 throw invalidPath(relative);
             return value;
         } catch (NoSuchFileException e) {
-            throw new ConsoleException(HttpStatus.NOT_FOUND, "Path not found: " + relative);
+            throw BotException.notFound("Path not found: " + relative);
         } catch (IOException e) {
-            throw new ConsoleException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Cannot resolve path: " + e.getMessage(), e);
+            throw BotException.internal("Cannot resolve path: " + e.getMessage(), e);
         }
     }
 
@@ -349,9 +329,9 @@ public class PluginDataService {
                 || value.indexOf('\0') >= 0
                 || value.chars().anyMatch(Character::isISOControl)
                 || (File.separatorChar == '\\' && value.indexOf(':') >= 0))
-            throw new ConsoleException(HttpStatus.BAD_REQUEST, "Invalid name: " + raw);
+            throw BotException.invalid("Invalid name: " + raw);
         if (value.length() > 255)
-            throw new ConsoleException(HttpStatus.BAD_REQUEST, "Name too long");
+            throw BotException.invalid("Name too long");
         return value;
     }
 
@@ -407,7 +387,7 @@ public class PluginDataService {
         });
     }
 
-    private static ConsoleException invalidPath(String relative) {
-        return new ConsoleException(HttpStatus.BAD_REQUEST, "Invalid path: " + relative);
+    private static BotException invalidPath(String relative) {
+        return BotException.invalid("Invalid path: " + relative);
     }
 }

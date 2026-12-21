@@ -1,5 +1,6 @@
 package com.zincoid.nullbot.module.http;
 
+import com.zincoid.nullbot.platform.exception.BotException;
 import org.springframework.stereotype.Component;
 
 import java.io.ByteArrayOutputStream;
@@ -38,7 +39,7 @@ public class JdkHttpService implements HttpService {
     public Response upload(String url, String fieldName, String filename,
                            byte[] content, Options options) {
         if (fieldName == null || fieldName.isBlank())
-            throw new HttpException("Blank multipart field name");
+            throw BotException.invalid("Blank multipart field name");
         Multipart multipart = multipart(fieldName, filename, content);
         return send("POST", url, multipart.body(), multipart.contentType(), options);
     }
@@ -60,7 +61,7 @@ public class JdkHttpService implements HttpService {
                 if (attempt <= opts.retries()) sleep();
             }
         }
-        throw new HttpException("HTTP request failed: " + method, last);
+        throw BotException.external("HTTP request failed: " + method, last);
     }
 
     private static HttpRequest request(String method, URI uri, byte[] body,
@@ -72,7 +73,7 @@ public class JdkHttpService implements HttpService {
                 try {
                     builder.header(header.getKey(), header.getValue());
                 } catch (IllegalArgumentException e) {
-                    throw new HttpException("Invalid header: " + header.getKey(), e);
+                    throw BotException.invalid("Invalid header: " + header.getKey(), e);
                 }
             }
             if ("GET".equals(method)) {
@@ -85,10 +86,10 @@ public class JdkHttpService implements HttpService {
                 builder.POST(HttpRequest.BodyPublishers.ofByteArray(payload));
             }
             return builder.build();
-        } catch (HttpException e) {
+        } catch (BotException e) {
             throw e;
         } catch (IllegalArgumentException e) {
-            throw new HttpException("Invalid HTTP request", e);
+            throw BotException.invalid("Invalid HTTP request", e);
         }
     }
 
@@ -99,15 +100,15 @@ public class JdkHttpService implements HttpService {
             response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new HttpException("HTTP request interrupted", e);
+            throw BotException.external("HTTP request interrupted", e);
         }
         try (InputStream in = response.body()) {
             long length = response.headers().firstValueAsLong("Content-Length").orElse(-1);
             if (length > maxBytes)
-                throw new HttpException("Response too large: " + length);
+                throw BotException.external("Response too large: " + length);
             byte[] body = in.readNBytes(maxBytes + 1);
             if (body.length > maxBytes)
-                throw new HttpException("Response too large");
+                throw BotException.external("Response too large");
             String contentType = response.headers()
                     .firstValue("Content-Type")
                     .orElse("");
@@ -120,7 +121,7 @@ public class JdkHttpService implements HttpService {
             Thread.sleep(RETRY_DELAY.toMillis());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new HttpException("HTTP request interrupted", e);
+            throw BotException.external("HTTP request interrupted", e);
         }
     }
 

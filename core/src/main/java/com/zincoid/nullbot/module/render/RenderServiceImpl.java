@@ -2,6 +2,7 @@ package com.zincoid.nullbot.module.render;
 
 import com.zincoid.nullbot.module.render.image.ImageData;
 import com.zincoid.nullbot.module.render.svg.layout.SvgText;
+import com.zincoid.nullbot.platform.exception.BotException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -22,7 +23,7 @@ public class RenderServiceImpl implements RenderService {
 
     @Override
     public byte[] usage(byte[] avatar, String nickname, String userId, long times) {
-        if (times < 0) throw new RenderException("Invalid usage count: " + times);
+        if (times < 0) throw BotException.invalid("Invalid usage count: " + times);
         String dataUri = avatar == null || avatar.length == 0 ? "" : ImageData.imageDataUri(avatar);
         String id = userId == null ? "" : userId;
         boolean hasNickname = nickname != null && !nickname.isBlank();

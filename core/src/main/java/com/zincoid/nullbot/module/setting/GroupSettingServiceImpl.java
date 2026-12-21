@@ -1,6 +1,7 @@
 package com.zincoid.nullbot.module.setting;
 
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.Effort;
 import com.zincoid.nullbot.platform.persistence.enums.Language;
 import com.zincoid.nullbot.platform.persistence.enums.LimitScope;
@@ -26,7 +27,7 @@ public class GroupSettingServiceImpl extends ServiceImpl<GroupSettingMapper, Gro
 
     @Override
     public GroupSetting get(String groupId) {
-        if (groupId == null || groupId.isBlank()) throw new SettingException("Missing key: groupId");
+        if (groupId == null || groupId.isBlank()) throw BotException.invalid("Missing key: groupId");
         return cache.computeIfAbsent(groupId, this::load).toBuilder().build();
     }
 
@@ -34,9 +35,9 @@ public class GroupSettingServiceImpl extends ServiceImpl<GroupSettingMapper, Gro
 
     @Override
     public void update(GroupSetting setting) {
-        if (setting == null) throw new SettingException("Missing key: setting");
+        if (setting == null) throw BotException.invalid("Missing key: setting");
         String groupId = setting.getGroupId();
-        if (groupId == null || groupId.isBlank()) throw new SettingException("Missing key: groupId");
+        if (groupId == null || groupId.isBlank()) throw BotException.invalid("Missing key: groupId");
         GroupSetting existing = lambdaQuery().eq(GroupSetting::getGroupId, groupId).one();
         if (existing == null) {
             save(setting);
@@ -47,7 +48,7 @@ public class GroupSettingServiceImpl extends ServiceImpl<GroupSettingMapper, Gro
             log.info("Group setting updated: {}", groupId);
         }
         GroupSetting stored = getById(setting.getId());
-        if (stored == null) throw new SettingException("Group setting not found: " + groupId);
+        if (stored == null) throw BotException.internal("Group setting not found: " + groupId);
         cache.put(groupId, stored);
     }
 

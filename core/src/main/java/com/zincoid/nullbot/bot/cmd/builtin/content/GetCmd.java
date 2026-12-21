@@ -3,7 +3,6 @@ package com.zincoid.nullbot.bot.cmd.builtin.content;
 import com.zincoid.nullbot.bot.cmd.Cmd;
 import com.zincoid.nullbot.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.bot.cmd.CmdContext;
-import com.zincoid.nullbot.bot.cmd.CmdException;
 import com.zincoid.nullbot.bot.cmd.CmdMapping;
 import com.zincoid.nullbot.bot.spi.event.GroupMsgEvent;
 import com.zincoid.nullbot.bot.spi.event.PrivateMsgEvent;
@@ -11,6 +10,7 @@ import com.zincoid.nullbot.bot.spi.model.MsgContent;
 import com.zincoid.nullbot.module.common.QuoteService;
 import com.zincoid.nullbot.module.file.FileService;
 import com.zincoid.nullbot.module.i18n.Text;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.BizType;
 import com.zincoid.nullbot.platform.persistence.enums.Language;
 import com.zincoid.nullbot.platform.persistence.po.File;
@@ -75,7 +75,7 @@ public class GetCmd implements Cmd {
             case IMAGE -> MsgContent.builder().image(fileService.uri(file)).build();
             case AUDIO -> MsgContent.builder().voice(fileService.uri(file)).build();
             case VIDEO -> MsgContent.builder().video(fileService.uri(file)).build();
-            default -> throw new CmdException("Not media: " + file.getType());
+            default -> throw BotException.internal("Not media: " + file.getType());
         };
     }
 

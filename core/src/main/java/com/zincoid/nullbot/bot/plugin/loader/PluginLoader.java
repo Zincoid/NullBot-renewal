@@ -4,10 +4,10 @@ import com.zincoid.nullbot.bot.cmd.CmdRegistry;
 import com.zincoid.nullbot.bot.plugin.Plugin;
 import com.zincoid.nullbot.bot.plugin.PluginConfigProperties;
 import com.zincoid.nullbot.bot.plugin.PluginContext;
-import com.zincoid.nullbot.bot.plugin.PluginException;
 import com.zincoid.nullbot.bot.plugin.PluginResources;
 import com.zincoid.nullbot.module.ai.tool.ToolRegistry;
 import com.zincoid.nullbot.platform.configuration.PluginProperties;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.util.AtomicFiles;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
@@ -116,7 +116,7 @@ public class PluginLoader {
         cleanStaleCopies();
         try {
             rescan();
-        } catch (PluginException e) {
+        } catch (BotException e) {
             log.error("Cannot list plugin directory: {}", dir, e);
         }
     }
@@ -207,7 +207,7 @@ public class PluginLoader {
         }
         Path jar = jarPath(name);
         if (!Files.isRegularFile(jar))
-            throw new PluginException("Plugin not found: " + name);
+            throw BotException.notFound("Plugin not found: " + name);
         state.setDisabled(name, false);
         loadPlugin(name, jar);
     }
@@ -223,7 +223,7 @@ public class PluginLoader {
         String name = validateJarName(jarName);
         LoadedPlugin current = findLoaded(name);
         if (current == null && !Files.isRegularFile(jarPath(name)))
-            throw new PluginException("Plugin not found: " + name);
+            throw BotException.notFound("Plugin not found: " + name);
         state.setDisabled(name, true);
         failures.remove(name);
         if (current != null) unloadInternal(current);
@@ -241,10 +241,10 @@ public class PluginLoader {
         String name = validateJarName(jarName);
         LoadedPlugin current = findLoaded(name);
         if (current == null)
-            throw new PluginException("Plugin is not loaded: " + name);
+            throw BotException.conflict("Plugin is not loaded: " + name);
         Path jar = jarPath(name);
         if (!Files.isRegularFile(jar))
-            throw new PluginException("Plugin not found: " + name);
+            throw BotException.notFound("Plugin not found: " + name);
         unloadInternal(current);
         loadPlugin(name, jar);
     }
@@ -274,24 +274,24 @@ public class PluginLoader {
         String name = validateJarName(jarName);
         Path target = jarPath(name);
         if (findLoaded(name) != null || Files.exists(target))
-            throw new PluginException("Plugin already exists: " + name);
+            throw BotException.conflict("Plugin already exists: " + name);
         try {
             Files.createDirectories(dir);
         } catch (IOException e) {
-            throw new PluginException("Cannot create plugin directory: " + dir, e);
+            throw BotException.internal("Cannot create plugin directory: " + dir, e);
         }
         Path temp = null;
         try {
             temp = createTempFile(dir, UPLOAD_TEMP_PREFIX);
             Files.copy(source, temp, StandardCopyOption.REPLACE_EXISTING);
             if (findLoaded(name) != null || Files.exists(target))
-                throw new PluginException("Plugin already exists: " + name);
+                throw BotException.conflict("Plugin already exists: " + name);
             AtomicFiles.moveNew(temp, target);
             temp = null;
         } catch (FileAlreadyExistsException e) {
-            throw new PluginException("Plugin already exists: " + name);
+            throw BotException.conflict("Plugin already exists: " + name, e);
         } catch (IOException e) {
-            throw new PluginException("Cannot install plugin jar: " + name, e);
+            throw BotException.internal("Cannot install plugin jar: " + name, e);
         } finally {
             deleteQuietly(temp);
         }
@@ -299,7 +299,7 @@ public class PluginLoader {
         failures.remove(name);
         try {
             loadPlugin(name, target);
-        } catch (PluginException e) {
+        } catch (BotException e) {
             PluginStatus status = PluginStatus.failed(name, state.pluginId(name),
                     failures.getOrDefault(name, message(e)));
             log.info("Plugin installed: {} ({})", name, status.state());
@@ -327,14 +327,14 @@ public class PluginLoader {
         try {
             Files.deleteIfExists(jar);
         } catch (IOException e) {
-            throw new PluginException("Cannot delete plugin jar: " + name, e);
+            throw BotException.internal("Cannot delete plugin jar: " + name, e);
         }
         if (current != null) unloadInternal(current);
         failures.remove(name);
         state.removeId(name);
         try {
             state.setDisabled(name, false);
-        } catch (PluginException e) {
+        } catch (BotException e) {
             log.warn("Cannot clear plugin state: {}", name, e);
         }
         log.info("Plugin deleted: {}", name);
@@ -376,7 +376,7 @@ public class PluginLoader {
             log.info("Plugin loaded: [API {}] {} v{} (cmd={}, tool={})",
                     item.apiVersion(), item.id(), item.version(),
                     item.cmds().size(), item.tools().size());
-        } catch (PluginException e) {
+        } catch (BotException e) {
             failures.put(name, message(e));
             log.error("Plugin load failed: {} - {}", name, message(e), e);
             throw e;
@@ -398,8 +398,8 @@ public class PluginLoader {
             return item;
         } catch (Exception | LinkageError | ServiceConfigurationError e) {
             opened.close();
-            if (e instanceof PluginException pluginException) throw pluginException;
-            throw new PluginException("Plugin load failed: " + message(e), e);
+            if (e instanceof BotException botException) throw botException;
+            throw BotException.internal("Plugin load failed: " + message(e), e);
         }
     }
 
@@ -408,7 +408,7 @@ public class PluginLoader {
         try {
             PluginResources.extract(opened.plugin().getClass(),
                     PluginConfigProperties.RESOURCE, dataDir);
-        } catch (PluginException e) {
+        } catch (BotException e) {
             log.warn("Plugin default config unavailable: {}", opened.id(), e);
         }
     }
@@ -428,26 +428,26 @@ public class PluginLoader {
             List<Plugin> providers = new ArrayList<>();
             ServiceLoader.load(Plugin.class, loader).forEach(providers::add);
             if (providers.isEmpty())
-                throw new PluginException("Plugin provider missing");
+                throw BotException.invalid("Plugin provider missing");
             if (providers.size() > 1)
-                throw new PluginException("Multiple plugin providers in one jar");
+                throw BotException.invalid("Multiple plugin providers in one jar");
             Plugin plugin = providers.getFirst();
             String id = plugin.id();
             if (id == null || !PLUGIN_ID.matcher(id).matches())
-                throw new PluginException("Invalid plugin id: " + id);
+                throw BotException.invalid("Invalid plugin id: " + id);
             if (loaded.stream().anyMatch(item -> item.id().equals(id)))
-                throw new PluginException("Duplicate plugin id: " + id);
+                throw BotException.conflict("Duplicate plugin id: " + id);
             int apiVersion = plugin.apiVersion();
             if (apiVersion < MIN_API_VERSION || apiVersion > API_VERSION)
-                throw new PluginException("Unsupported apiVersion: " + apiVersion
+                throw BotException.invalid("Unsupported apiVersion: " + apiVersion
                         + ", expected " + MIN_API_VERSION + "-" + API_VERSION);
             PluginJar jarInfo = new PluginJar(jar.getFileName().toString(), copy, modified, size);
             return new OpenedPlugin(id, plugin.version(), apiVersion, jarInfo, loader, plugin);
         } catch (Exception | LinkageError | ServiceConfigurationError e) {
             closeQuietly(loader);
             deleteQuietly(copy);
-            if (e instanceof PluginException pluginException) throw pluginException;
-            throw new PluginException("Plugin load failed: " + message(e), e);
+            if (e instanceof BotException botException) throw botException;
+            throw BotException.internal("Plugin load failed: " + message(e), e);
         }
     }
 
@@ -515,7 +515,7 @@ public class PluginLoader {
             while (entries.hasMoreElements()) {
                 String name = entries.nextElement().getName();
                 if (name.startsWith(HOST_PACKAGE) && !name.endsWith("/"))
-                    throw new PluginException("Plugin bundles host API: " + name);
+                    throw BotException.invalid("Plugin bundles host API: " + name);
             }
         }
     }
@@ -564,7 +564,7 @@ public class PluginLoader {
             }
             try {
                 loadPlugin(name, source);
-            } catch (PluginException ignored) {
+            } catch (BotException ignored) {
                 failed++;
             }
         }
@@ -616,7 +616,7 @@ public class PluginLoader {
                     .sorted()
                     .toList();
         } catch (IOException e) {
-            throw new PluginException("Cannot list plugin directory: " + dir, e);
+            throw BotException.internal("Cannot list plugin directory: " + dir, e);
         }
     }
 
@@ -636,7 +636,7 @@ public class PluginLoader {
 
     private static String validateJarName(String jarName) {
         if (!PluginJarName.isValid(jarName))
-            throw new PluginException("Invalid plugin jar: " + jarName);
+            throw BotException.invalid("Invalid plugin jar: " + jarName);
         return jarName;
     }
 
@@ -649,7 +649,7 @@ public class PluginLoader {
 
     private void requireEnabled() {
         if (!properties.isEnabled())
-            throw new PluginException("Plugin loading is disabled");
+            throw BotException.unavailable("Plugin loading is disabled");
     }
 
     private static String message(Throwable e) {

@@ -1,6 +1,5 @@
 package com.zincoid.nullbot.module.ai.agent;
 
-import com.zincoid.nullbot.module.ai.AiException;
 import com.zincoid.nullbot.module.ai.context.ContextManager;
 import com.zincoid.nullbot.module.ai.context.ContextPacket;
 import com.zincoid.nullbot.module.ai.memory.EpisodicMemory;
@@ -12,6 +11,7 @@ import com.zincoid.nullbot.module.ai.model.ModelReq;
 import com.zincoid.nullbot.module.ai.model.ModelRes;
 import com.zincoid.nullbot.module.ai.model.ModelUsage;
 import com.zincoid.nullbot.module.ai.tool.*;
+import com.zincoid.nullbot.platform.exception.BotException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -85,8 +85,8 @@ public class ChatAgent {
         }
 
         public ChatRes call() {
-            if (options == null) throw new AiException("Missing options");
-            if (host == null) throw new AiException("Missing tool host");
+            if (options == null) throw BotException.invalid("Missing options");
+            if (host == null) throw BotException.invalid("Missing tool host");
             return ChatAgent.this.run(chatId, options, host, List.copyOf(context));
         }
     }

@@ -1,5 +1,6 @@
 package com.zincoid.nullbot.module.render;
 
+import com.zincoid.nullbot.platform.exception.BotException;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -46,23 +47,23 @@ public class FontRegistry {
      * @return the result of Java2D font registration
      */
     public static boolean register(byte[] font) {
-        if (font == null || font.length == 0) throw new RenderException("Missing key: font");
+        if (font == null || font.length == 0) throw BotException.invalid("Missing key: font");
         try {
             Font awtFont = Font.createFont(Font.TRUETYPE_FONT, new ByteArrayInputStream(font));
             return register(GraphicsEnvironment.getLocalGraphicsEnvironment(),
                     awtFont, awtFont.getFamily(), null);
         } catch (IOException | FontFormatException e) {
-            throw new RenderException("Failed to register font", e);
+            throw BotException.internal("Failed to register font", e);
         }
     }
 
     private static void register(GraphicsEnvironment env, String name, String resource) {
         try (InputStream in = FontRegistry.class.getClassLoader().getResourceAsStream(resource)) {
-            if (in == null) throw new RenderException("Font not found: " + resource);
+            if (in == null) throw BotException.notFound("Font not found: " + resource);
             Font font = Font.createFont(Font.TRUETYPE_FONT, in);
             register(env, font, name, resource);
         } catch (IOException | FontFormatException e) {
-            throw new RenderException("Failed to register font: " + resource, e);
+            throw BotException.internal("Failed to register font: " + resource, e);
         }
     }
 

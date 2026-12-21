@@ -1,6 +1,6 @@
 package com.zincoid.nullbot.module.ai.message;
 
-import com.zincoid.nullbot.module.ai.AiException;
+import com.zincoid.nullbot.platform.exception.BotException;
 
 /**
  * 工具结果消息。
@@ -13,6 +13,6 @@ public record ToolMsg(String tcId, String content) implements AiMsg {
 
     public ToolMsg {
         if (tcId == null || tcId.isBlank())
-            throw new AiException("Missing tool call id");
+            throw BotException.invalid("Missing tool call id");
     }
 }

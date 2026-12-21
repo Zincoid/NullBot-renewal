@@ -29,6 +29,7 @@ import com.zincoid.nullbot.bot.spi.event.PrivateRecallEvent;
 import com.zincoid.nullbot.bot.spi.model.MsgContent;
 import com.zincoid.nullbot.bot.spi.model.MsgSegment;
 import com.zincoid.nullbot.bot.spi.port.BotServer;
+import com.zincoid.nullbot.bot.spi.port.SpiException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -150,7 +151,7 @@ public class ShiroListener {
 
 
     private static <T> T required(T value, String name) {
-        if (value == null) throw new ShiroException("Missing value: " + name);
+        if (value == null) throw SpiException.invalid("Missing value: " + name);
         return value;
     }
 

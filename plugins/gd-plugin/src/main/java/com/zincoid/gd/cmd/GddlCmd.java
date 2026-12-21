@@ -12,9 +12,8 @@ import com.zincoid.gd.store.GdBindings;
 import com.zincoid.nullbot.bot.cmd.Cmd;
 import com.zincoid.nullbot.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.bot.cmd.CmdContext;
-import com.zincoid.nullbot.bot.cmd.CmdInfoException;
+import com.zincoid.nullbot.bot.cmd.CmdException;
 import com.zincoid.nullbot.bot.cmd.CmdMapping;
-import com.zincoid.nullbot.bot.cmd.CmdWarnException;
 import com.zincoid.nullbot.bot.spi.event.GroupMsgEvent;
 import com.zincoid.nullbot.bot.spi.event.PrivateMsgEvent;
 import com.zincoid.nullbot.platform.persistence.enums.Language;
@@ -52,12 +51,12 @@ public class GddlCmd implements Cmd {
 
     private void gddl(CmdContext ctx, CmdArgs args, String userId) {
         String sub = args.next("").toLowerCase(Locale.ROOT);
-        if (sub.isBlank()) throw new CmdInfoException(getHelp(ctx.language()));
+        if (sub.isBlank()) throw CmdException.info(getHelp(ctx.language()));
         switch (sub) {
             case "bind" -> bindUser(ctx, userId, bindName(ctx, args));
             case "unbind" -> unbindUser(ctx, userId);
             case "b20" -> b20(ctx, args, userId);
-            default -> throw new CmdWarnException(
+            default -> throw CmdException.warn(
                     GdText.UNKNOWN_SUBCOMMAND.of(ctx.language(), sub));
         }
     }
@@ -65,7 +64,7 @@ public class GddlCmd implements Cmd {
     private static String bindName(CmdContext ctx, CmdArgs args) {
         String value = args.rest("").trim();
         if (value.isEmpty())
-            throw new CmdWarnException(GdText.MISSING_USER.of(ctx.language()));
+            throw CmdException.warn(GdText.MISSING_USER.of(ctx.language()));
         return value;
     }
 
@@ -75,7 +74,7 @@ public class GddlCmd implements Cmd {
         if (raw.isEmpty()) {
             GdBindings.Binding binding = bindings.get(userId);
             if (binding == null)
-                throw new CmdInfoException(GdText.NO_BINDING.of(ctx.language()));
+                throw CmdException.info(GdText.NO_BINDING.of(ctx.language()));
             showB20(ctx, new GddlUser(binding.id(), binding.name(), binding.avatar()), all);
             return;
         }
@@ -85,7 +84,7 @@ public class GddlCmd implements Cmd {
     private void bindUser(CmdContext ctx, String userId, String raw) {
         GdBindings.Binding current = bindings.get(userId);
         if (current != null)
-            throw new CmdInfoException(GdText.BIND_ALREADY.of(
+            throw CmdException.info(GdText.BIND_ALREADY.of(
                     ctx.language(), current.name(), current.id()));
         GddlUser user = resolveUser(ctx, raw);
         GdBindings.Binding existing;
@@ -93,10 +92,10 @@ public class GddlCmd implements Cmd {
             existing = bindings.bind(userId, user.id(), user.name(), user.avatar());
         } catch (GdException e) {
             log.warn("GDDL binding save failed: user={}", userId, e);
-            throw new CmdWarnException(GdText.BIND_SAVE_FAILED.of(ctx.language()));
+            throw CmdException.warn(GdText.BIND_SAVE_FAILED.of(ctx.language()));
         }
         if (existing != null)
-            throw new CmdInfoException(GdText.BIND_ALREADY.of(
+            throw CmdException.info(GdText.BIND_ALREADY.of(
                     ctx.language(), existing.name(), existing.id()));
         log.info("GDDL binding saved: user={}, gddl={} ({})", userId, user.id(), user.name());
         ctx.send(GdText.BIND_SUCCESS.of(ctx.language(), user.name(), user.id()));
@@ -108,10 +107,10 @@ public class GddlCmd implements Cmd {
             existing = bindings.unbind(userId);
         } catch (GdException e) {
             log.warn("GDDL binding removal failed: user={}", userId, e);
-            throw new CmdWarnException(GdText.BIND_SAVE_FAILED.of(ctx.language()));
+            throw CmdException.warn(GdText.BIND_SAVE_FAILED.of(ctx.language()));
         }
         if (existing == null)
-            throw new CmdInfoException(GdText.UNBIND_NONE.of(ctx.language()));
+            throw CmdException.info(GdText.UNBIND_NONE.of(ctx.language()));
         log.info("GDDL binding removed: user={}, gddl={} ({})",
                 userId, existing.id(), existing.name());
         ctx.send(GdText.UNBIND_SUCCESS.of(ctx.language(), existing.name(), existing.id()));
@@ -132,10 +131,10 @@ public class GddlCmd implements Cmd {
             score = gddl.gddlB20(current.id(), current.name());
         } catch (GdException e) {
             log.warn("GDDL score query failed: user={}", current.id(), e);
-            throw new CmdWarnException(GdText.GDDL_FAILED.of(ctx.language()));
+            throw CmdException.warn(GdText.GDDL_FAILED.of(ctx.language()));
         }
         if (score.b20().sample() == 0)
-            throw new CmdInfoException(GdText.NO_RECORDS.of(ctx.language()));
+            throw CmdException.info(GdText.NO_RECORDS.of(ctx.language()));
         byte[] avatar = gddl.avatar(current.id(), current.avatar());
         GddlB20View view = GdViewMapper.gddlB20(score, all, avatar);
         ctx.send(presenter.gddlB20(ctx.language(), view));
@@ -157,7 +156,7 @@ public class GddlCmd implements Cmd {
                     user = gddl.user(id);
                 } catch (GdException e) {
                     log.warn("GDDL user query failed: id={}", id, e);
-                    throw new CmdWarnException(GdText.GDDL_FAILED.of(ctx.language()));
+                    throw CmdException.warn(GdText.GDDL_FAILED.of(ctx.language()));
                 }
                 if (user != null) return user;
             }
@@ -167,10 +166,10 @@ public class GddlCmd implements Cmd {
             users = gddl.searchUsers(raw);
         } catch (GdException e) {
             log.warn("GDDL user search failed: name={}", raw, e);
-            throw new CmdWarnException(GdText.GDDL_FAILED.of(ctx.language()));
+            throw CmdException.warn(GdText.GDDL_FAILED.of(ctx.language()));
         }
         if (users.isEmpty())
-            throw new CmdInfoException(GdText.GDDL_USER_NOT_FOUND.of(ctx.language(), raw));
+            throw CmdException.info(GdText.GDDL_USER_NOT_FOUND.of(ctx.language(), raw));
         GddlUser exact = users.stream()
                 .filter(user -> user.name().equalsIgnoreCase(raw))
                 .findFirst()
@@ -181,7 +180,7 @@ public class GddlCmd implements Cmd {
                 .limit(5)
                 .map(user -> user.name() + " (" + user.id() + ")")
                 .collect(Collectors.joining(GdText.LIST_SEPARATOR.of(ctx.language())));
-        throw new CmdInfoException(GdText.MULTIPLE_USERS.of(ctx.language(), candidates));
+        throw CmdException.info(GdText.MULTIPLE_USERS.of(ctx.language(), candidates));
     }
 
     // ════ Cmd ═════════════════════

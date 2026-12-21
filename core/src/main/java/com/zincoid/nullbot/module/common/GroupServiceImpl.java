@@ -2,6 +2,7 @@ package com.zincoid.nullbot.module.common;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.Access;
 import com.zincoid.nullbot.platform.persistence.mapper.GroupMapper;
 import com.zincoid.nullbot.platform.persistence.po.Group;
@@ -21,8 +22,8 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, Group> implements
 
     @Override
     public void register(String id, String name) {
-        if (id == null || id.isBlank()) throw new CommonException("Missing key: id");
-        if (name == null || name.isBlank()) throw new CommonException("Missing key: name");
+        if (id == null || id.isBlank()) throw BotException.invalid("Missing key: id");
+        if (name == null || name.isBlank()) throw BotException.invalid("Missing key: name");
         Group group = getById(id);
         if (group == null) {
             group = new Group(id, name);
@@ -41,12 +42,12 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, Group> implements
     @Override
     public void update(String id, String name) {
         if (name == null || name.isBlank())
-            throw new CommonException("Missing name: " + id);
+            throw BotException.invalid("Missing name: " + id);
         boolean updated = lambdaUpdate()
                 .eq(Group::getId, id)
                 .set(Group::getName, name)
                 .update();
-        if (!updated) throw new CommonException("Group not found: " + id);
+        if (!updated) throw BotException.notFound("Group not found: " + id);
     }
 
     // ════ Access ══════════════════
@@ -54,18 +55,18 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, Group> implements
     @Override
     public Access getAccess(String id) {
         Group group = getById(id);
-        if (group == null) throw new CommonException("Group not found: " + id);
+        if (group == null) throw BotException.notFound("Group not found: " + id);
         return group.getAccess();
     }
 
     @Override
     public void setAccess(String id, Access access) {
-        if (access == null) throw new CommonException("Missing key: access");
+        if (access == null) throw BotException.invalid("Missing key: access");
         boolean updated = lambdaUpdate()
                 .eq(Group::getId, id)
                 .set(Group::getAccess, access)
                 .update();
-        if (!updated) throw new CommonException("Group not found: " + id);
+        if (!updated) throw BotException.notFound("Group not found: " + id);
     }
 
     @Override
@@ -97,7 +98,7 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, Group> implements
                 .eq(Group::getId, id)
                 .set(Group::getCmdEnabled, enabled)
                 .update();
-        if (!updated) throw new CommonException("Group not found: " + id);
+        if (!updated) throw BotException.notFound("Group not found: " + id);
     }
 
     @Override
@@ -106,14 +107,14 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, Group> implements
                 .eq(Group::getId, id)
                 .set(Group::getAiChatEnabled, enabled)
                 .update();
-        if (!updated) throw new CommonException("Group not found: " + id);
+        if (!updated) throw BotException.notFound("Group not found: " + id);
     }
 
     // ════ Delete ══════════════════
 
     @Override
     public void delete(String id) {
-        if (!removeById(id)) throw new CommonException("Group not found: " + id);
+        if (!removeById(id)) throw BotException.notFound("Group not found: " + id);
         log.info("Group deleted: {}", id);
     }
 

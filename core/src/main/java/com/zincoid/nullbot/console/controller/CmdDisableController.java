@@ -5,15 +5,14 @@ import com.zincoid.nullbot.bot.cmd.CmdRegistry;
 import com.zincoid.nullbot.console.dto.CmdDisableView;
 import com.zincoid.nullbot.console.dto.GroupCmdDisableCreate;
 import com.zincoid.nullbot.console.dto.PrivateCmdDisableCreate;
-import com.zincoid.nullbot.console.exception.ConsoleException;
 import com.zincoid.nullbot.console.util.ConsoleValidation;
 import com.zincoid.nullbot.module.setting.CmdDisableService;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.po.CmdDisable;
 import com.zincoid.nullbot.platform.util.DurationUtils;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -90,7 +89,7 @@ public class CmdDisableController {
         String uid = ConsoleValidation.required(userId, 64, "userId");
         String name = ConsoleValidation.required(cmd, 100, "cmd");
         if (!cmdDisableService.removeGroup(gid, uid, name))
-            throw new ConsoleException(HttpStatus.NOT_FOUND, "Disable rule not found: " + name);
+            throw BotException.notFound("Disable rule not found: " + name);
         return ResponseEntity.noContent().build();
     }
 
@@ -140,7 +139,7 @@ public class CmdDisableController {
         String uid = ConsoleValidation.required(userId, 64, "userId");
         String name = ConsoleValidation.required(cmd, 100, "cmd");
         if (!cmdDisableService.removePrivate(uid, name))
-            throw new ConsoleException(HttpStatus.NOT_FOUND, "Disable rule not found: " + name);
+            throw BotException.notFound("Disable rule not found: " + name);
         return ResponseEntity.noContent().build();
     }
 
@@ -149,7 +148,7 @@ public class CmdDisableController {
     private String command(String raw) {
         String name = ConsoleValidation.required(raw, 100, "cmd");
         Cmd cmd = cmdRegistry.get(name);
-        if (cmd == null) throw new ConsoleException(HttpStatus.BAD_REQUEST, "Unknown command: " + name);
+        if (cmd == null) throw BotException.invalid("Unknown command: " + name);
         return cmd.name();
     }
 
@@ -158,7 +157,7 @@ public class CmdDisableController {
         if (value == null) return null;
         Duration duration = DurationUtils.parse(value);
         if (duration == null)
-            throw new ConsoleException(HttpStatus.BAD_REQUEST, "Malformed duration: " + value);
+            throw BotException.invalid("Malformed duration: " + value);
         return duration;
     }
 }

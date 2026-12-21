@@ -2,6 +2,7 @@ package com.zincoid.nullbot.module.setting;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.ChatType;
 import com.zincoid.nullbot.platform.persistence.mapper.CmdDisableMapper;
 import com.zincoid.nullbot.platform.persistence.po.CmdDisable;
@@ -104,7 +105,7 @@ public class CmdDisableServiceImpl extends ServiceImpl<CmdDisableMapper, CmdDisa
                     .eq(CmdDisable::getId, existing.getId())
                     .set(CmdDisable::getExpiresAt, expiresAt)
                     .update())
-                throw new SettingException("Command disable not found: " + cmd);
+                throw BotException.notFound("Command disable not found: " + cmd);
             existing.setExpiresAt(expiresAt);
             log.info("Command disable updated: type={}, chat={}, user={}, cmd={}, expires={}",
                     chatType.getLabel(), chatId, userId, cmd, expiresAt);
@@ -118,7 +119,7 @@ public class CmdDisableServiceImpl extends ServiceImpl<CmdDisableMapper, CmdDisa
                 .expiresAt(expiresAt)
                 .build();
         if (!save(rule))
-            throw new SettingException("Command disable insert failed: " + cmd);
+            throw BotException.internal("Command disable insert failed: " + cmd);
         log.info("Command disable added: type={}, chat={}, user={}, cmd={}, expires={}",
                 chatType.getLabel(), chatId, userId, cmd, expiresAt);
         return rule;
@@ -152,7 +153,7 @@ public class CmdDisableServiceImpl extends ServiceImpl<CmdDisableMapper, CmdDisa
 
     private static String require(String value, String field) {
         if (value == null || value.isBlank())
-            throw new SettingException("Missing key: " + field);
+            throw BotException.invalid("Missing key: " + field);
         return value.trim();
     }
 }

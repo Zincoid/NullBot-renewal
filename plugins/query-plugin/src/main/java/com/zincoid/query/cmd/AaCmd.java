@@ -3,8 +3,8 @@ package com.zincoid.query.cmd;
 import com.zincoid.nullbot.bot.cmd.Cmd;
 import com.zincoid.nullbot.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.bot.cmd.CmdContext;
+import com.zincoid.nullbot.bot.cmd.CmdException;
 import com.zincoid.nullbot.bot.cmd.CmdMapping;
-import com.zincoid.nullbot.bot.cmd.CmdWarnException;
 import com.zincoid.nullbot.bot.spi.event.GroupMsgEvent;
 import com.zincoid.nullbot.bot.spi.event.PrivateMsgEvent;
 import com.zincoid.nullbot.platform.persistence.enums.Language;
@@ -51,17 +51,17 @@ public class AaCmd implements Cmd {
         String option = args.next("智能");
         AaMetric metric = AaMetric.from(option);
         if (metric == null)
-            throw new CmdWarnException(
+            throw CmdException.warn(
                     QueryText.AA_UNKNOWN_METRIC.of(ctx.language(), option));
         int limit = limit(ctx, args);
         if (config.aaApiKey().isBlank())
-            throw new CmdWarnException(QueryText.AA_NO_API_KEY.of(ctx.language()));
+            throw CmdException.warn(QueryText.AA_NO_API_KEY.of(ctx.language()));
         List<AaModel> models;
         try {
             models = service.top(metric, limit);
         } catch (QueryException e) {
             log.warn("AA query failed", e);
-            throw new CmdWarnException(QueryText.AA_QUERY_FAILED.of(ctx.language()));
+            throw CmdException.warn(QueryText.AA_QUERY_FAILED.of(ctx.language()));
         }
         if (models.isEmpty()) {
             ctx.send(QueryText.AA_NO_DATA.of(ctx.language()));
@@ -127,7 +127,7 @@ public class AaCmd implements Cmd {
         try {
             return Math.clamp(Integer.parseInt(raw), 1, MAX_LIMIT);
         } catch (NumberFormatException e) {
-            throw new CmdWarnException(QueryText.AA_MALFORMED_COUNT.of(ctx.language(), raw));
+            throw CmdException.warn(QueryText.AA_MALFORMED_COUNT.of(ctx.language(), raw));
         }
     }
 

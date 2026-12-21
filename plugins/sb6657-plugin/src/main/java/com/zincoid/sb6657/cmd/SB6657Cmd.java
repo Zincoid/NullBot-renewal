@@ -3,12 +3,12 @@ package com.zincoid.sb6657.cmd;
 import com.zincoid.nullbot.bot.cmd.Cmd;
 import com.zincoid.nullbot.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.bot.cmd.CmdContext;
+import com.zincoid.nullbot.bot.cmd.CmdException;
 import com.zincoid.nullbot.bot.cmd.CmdMapping;
-import com.zincoid.nullbot.bot.cmd.CmdWarnException;
 import com.zincoid.nullbot.bot.spi.event.GroupMsgEvent;
 import com.zincoid.nullbot.bot.spi.event.PrivateMsgEvent;
 import com.zincoid.nullbot.module.http.HttpService;
-import com.zincoid.nullbot.platform.exception.PlatformException;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.Language;
 import com.zincoid.nullbot.platform.util.JsonUtils;
 import com.zincoid.sb6657.SB6657Exception;
@@ -46,7 +46,7 @@ public class SB6657Cmd implements Cmd {
             data = fetch();
         } catch (SB6657Exception e) {
             log.warn("SB6657 request failed", e);
-            throw new CmdWarnException(Thread.currentThread().isInterrupted()
+            throw CmdException.warn(Thread.currentThread().isInterrupted()
                     ? SB6657Text.INTERRUPTED.of(ctx.language())
                     : SB6657Text.REQUEST_FAILED.of(ctx.language()));
         }
@@ -63,7 +63,7 @@ public class SB6657Cmd implements Cmd {
         MachineResp resp;
         try {
             resp = JsonUtils.parse(response.text(), MachineResp.class);
-        } catch (PlatformException e) {
+        } catch (BotException e) {
             throw new SB6657Exception("Invalid response", e);
         }
         if (resp == null || resp.code() == null || resp.code() != 200

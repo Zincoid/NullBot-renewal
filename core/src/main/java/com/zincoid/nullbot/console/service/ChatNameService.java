@@ -1,7 +1,6 @@
 package com.zincoid.nullbot.console.service;
 
 import com.zincoid.nullbot.bot.BotClients;
-import com.zincoid.nullbot.bot.BotException;
 import com.zincoid.nullbot.bot.BotHolder;
 import com.zincoid.nullbot.bot.spi.port.BotClient;
 import com.zincoid.nullbot.module.common.GroupService;
@@ -51,7 +50,7 @@ public class ChatNameService {
                 names.put(ChatIds.ofPrivate(user.getId()), user.getName());
         }
 
-        BotClient client = clientOrNull();
+        BotClient client = botHolder.getClient();
         for (String chatId : chatIds)
             names.put(chatId, displayName(chatId, names.get(chatId), client));
         return names;
@@ -74,13 +73,5 @@ public class ChatNameService {
         return ChatIds.type(chatId) == ChatType.GROUP
                 ? BotClients.groupName(client, rawId)
                 : BotClients.userName(client, rawId);
-    }
-
-    private BotClient clientOrNull() {
-        try {
-            return botHolder.getClient();
-        } catch (BotException e) {
-            return null;
-        }
     }
 }

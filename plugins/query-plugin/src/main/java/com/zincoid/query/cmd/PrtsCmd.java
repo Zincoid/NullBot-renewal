@@ -3,8 +3,8 @@ package com.zincoid.query.cmd;
 import com.zincoid.nullbot.bot.cmd.Cmd;
 import com.zincoid.nullbot.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.bot.cmd.CmdContext;
+import com.zincoid.nullbot.bot.cmd.CmdException;
 import com.zincoid.nullbot.bot.cmd.CmdMapping;
-import com.zincoid.nullbot.bot.cmd.CmdWarnException;
 import com.zincoid.nullbot.bot.spi.event.GroupMsgEvent;
 import com.zincoid.nullbot.bot.spi.event.PrivateMsgEvent;
 import com.zincoid.nullbot.platform.persistence.enums.Language;
@@ -48,7 +48,7 @@ public class PrtsCmd implements Cmd {
     private void handle(CmdContext ctx, CmdArgs args) {
         String first = args.next("");
         if (first.isBlank())
-            throw new CmdWarnException(QueryText.PRTS_MISSING_KEYWORD.of(ctx.language()));
+            throw CmdException.warn(QueryText.PRTS_MISSING_KEYWORD.of(ctx.language()));
         Option option = Option.from(first);
         String keyword;
         if (option != null) {
@@ -58,14 +58,14 @@ public class PrtsCmd implements Cmd {
             keyword = (first + " " + args.rest("")).trim();
         }
         if (keyword.isEmpty())
-            throw new CmdWarnException(QueryText.PRTS_MISSING_KEYWORD.of(ctx.language()));
+            throw CmdException.warn(QueryText.PRTS_MISSING_KEYWORD.of(ctx.language()));
 
         Document document;
         try {
             document = service.document(keyword);
         } catch (QueryException e) {
             log.warn("PRTS query failed: {}", keyword, e);
-            throw new CmdWarnException(QueryText.PRTS_QUERY_FAILED.of(ctx.language()));
+            throw CmdException.warn(QueryText.PRTS_QUERY_FAILED.of(ctx.language()));
         }
 
         String body = switch (option) {
@@ -76,7 +76,7 @@ public class PrtsCmd implements Cmd {
             case PARADOX -> sectionText(document, "悖论模拟");
         };
         if (body == null || body.isBlank())
-            throw new CmdWarnException(QueryText.PRTS_SECTION_NOT_FOUND.of(
+            throw CmdException.warn(QueryText.PRTS_SECTION_NOT_FOUND.of(
                     ctx.language(), option.label(ctx.language())));
 
         String header = "PRTS " + keyword;

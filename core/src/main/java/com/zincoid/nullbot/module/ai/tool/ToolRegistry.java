@@ -1,6 +1,6 @@
 package com.zincoid.nullbot.module.ai.tool;
 
-import com.zincoid.nullbot.module.ai.AiException;
+import com.zincoid.nullbot.platform.exception.BotException;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -32,7 +32,7 @@ public class ToolRegistry {
 
     public ToolRegistry(List<Tool> tools) {
         if (!register(tools))
-            throw new AiException("Built-in tool registration failed");
+            throw BotException.internal("Built-in tool registration failed");
     }
 
     // ════ Get ═════════════════════

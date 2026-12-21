@@ -54,8 +54,8 @@ public record CmdContext(
      * @param args the format arguments
      * @return the warning exception
      */
-    public CmdWarnException warn(Text text, Object... args) {
-        return new CmdWarnException(render(text, args));
+    public CmdException warn(Text text, Object... args) {
+        return CmdException.warn(render(text, args));
     }
 
     /**
@@ -66,8 +66,8 @@ public record CmdContext(
      * @param args the format arguments
      * @return the info exception
      */
-    public CmdInfoException info(Text text, Object... args) {
-        return new CmdInfoException(render(text, args));
+    public CmdException info(Text text, Object... args) {
+        return CmdException.info(render(text, args));
     }
 
     /**

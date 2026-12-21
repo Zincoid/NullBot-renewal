@@ -1,10 +1,10 @@
 package com.zincoid.nullbot.module.ai.model.openai;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.zincoid.nullbot.module.ai.AiException;
 import com.zincoid.nullbot.module.ai.model.ModelRes;
 import com.zincoid.nullbot.module.ai.model.ModelUsage;
 import com.zincoid.nullbot.module.ai.tool.ToolCall;
+import com.zincoid.nullbot.platform.exception.BotException;
 
 import java.util.List;
 
@@ -41,7 +41,7 @@ public record OpenAiRes(List<Choice> choices, Usage usage) {
                 ? null
                 : choices.getFirst().message();
         if (msg == null)
-            throw new AiException("AI no message");
+            throw BotException.external("AI no message");
         ModelUsage tokens = usage == null
                 ? null
                 : new ModelUsage(usage.promptTokens(), usage.completionTokens());
@@ -52,7 +52,7 @@ public record OpenAiRes(List<Choice> choices, Usage usage) {
         List<ToolCallNode> tcns = msg.tcns();
         if (tcns == null || tcns.isEmpty()) {
             if (content.isBlank() && !reasoning.isBlank())
-                throw new AiException("AI reasoning truncated");
+                throw BotException.external("AI reasoning truncated");
             return ModelRes.text(content, reasoning, tokens);
         }
         List<ToolCall> tcs = tcns.stream()

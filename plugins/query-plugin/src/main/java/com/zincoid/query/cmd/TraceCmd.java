@@ -3,9 +3,8 @@ package com.zincoid.query.cmd;
 import com.zincoid.nullbot.bot.cmd.Cmd;
 import com.zincoid.nullbot.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.bot.cmd.CmdContext;
-import com.zincoid.nullbot.bot.cmd.CmdInfoException;
+import com.zincoid.nullbot.bot.cmd.CmdException;
 import com.zincoid.nullbot.bot.cmd.CmdMapping;
-import com.zincoid.nullbot.bot.cmd.CmdWarnException;
 import com.zincoid.nullbot.bot.spi.event.GroupMsgEvent;
 import com.zincoid.nullbot.bot.spi.event.PrivateMsgEvent;
 import com.zincoid.nullbot.bot.spi.model.MsgContent;
@@ -47,16 +46,16 @@ public class TraceCmd implements Cmd {
 
     private void handle(CmdContext ctx, String replyId, CmdArgs args) {
         if (replyId == null)
-            throw new CmdWarnException(QueryText.TRACE_MISSING_IMAGE.of(ctx.language()));
+            throw CmdException.warn(QueryText.TRACE_MISSING_IMAGE.of(ctx.language()));
         if (config.sauceNaoApiKey().isBlank())
-            throw new CmdWarnException(QueryText.TRACE_NO_API_KEY.of(ctx.language()));
+            throw CmdException.warn(QueryText.TRACE_NO_API_KEY.of(ctx.language()));
         int count = count(ctx, args);
         MsgDetail detail;
         try {
             detail = ctx.client().getMsg(replyId);
         } catch (RuntimeException e) {
             log.warn("Cannot read replied message: {}", replyId, e);
-            throw new CmdWarnException(QueryText.TRACE_READ_FAILED.of(ctx.language()));
+            throw CmdException.warn(QueryText.TRACE_READ_FAILED.of(ctx.language()));
         }
         MsgSegment.Image image = detail.content().segments().stream()
                 .filter(MsgSegment.Image.class::isInstance)
@@ -64,17 +63,17 @@ public class TraceCmd implements Cmd {
                 .findFirst()
                 .orElse(null);
         if (image == null)
-            throw new CmdWarnException(QueryText.TRACE_NO_IMAGE.of(ctx.language()));
+            throw CmdException.warn(QueryText.TRACE_NO_IMAGE.of(ctx.language()));
 
         List<TraceService.TraceResult> results;
         try {
             results = service.search(image.url(), count);
         } catch (QueryException e) {
             log.warn("Trace query failed", e);
-            throw new CmdWarnException(QueryText.TRACE_FAILED.of(ctx.language()));
+            throw CmdException.warn(QueryText.TRACE_FAILED.of(ctx.language()));
         }
         if (results.isEmpty())
-            throw new CmdInfoException(QueryText.TRACE_NO_MATCHES.of(ctx.language()));
+            throw CmdException.info(QueryText.TRACE_NO_MATCHES.of(ctx.language()));
 
         for (TraceService.TraceResult result : results) {
             MsgContent.Builder builder = MsgContent.builder().text(format(ctx, result));
@@ -93,7 +92,7 @@ public class TraceCmd implements Cmd {
         try {
             return Math.clamp(Integer.parseInt(raw), 1, 5);
         } catch (NumberFormatException e) {
-            throw new CmdWarnException(
+            throw CmdException.warn(
                     QueryText.TRACE_MALFORMED_COUNT.of(ctx.language(), raw));
         }
     }

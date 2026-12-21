@@ -1,5 +1,6 @@
 package com.zincoid.nullbot.bot.plugin;
 
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.util.AtomicFiles;
 
 import java.io.IOException;
@@ -28,16 +29,16 @@ public final class PluginResources {
     public static Path extract(Class<?> anchor, String resource, Path dir) {
         Path name = Path.of(resource).getFileName();
         if (name == null)
-            throw new PluginException("Invalid plugin resource: " + resource);
+            throw BotException.invalid("Invalid plugin resource: " + resource);
         Path target = dir.resolve(name);
         if (Files.isRegularFile(target)) return target;
         try (InputStream in = anchor.getResourceAsStream(resource)) {
             if (in == null)
-                throw new PluginException("Plugin resource missing: " + resource);
+                throw BotException.notFound("Plugin resource missing: " + resource);
             AtomicFiles.copy(in, target);
             return target;
         } catch (IOException e) {
-            throw new PluginException("Cannot extract plugin resource: " + resource, e);
+            throw BotException.internal("Cannot extract plugin resource: " + resource, e);
         }
     }
 }

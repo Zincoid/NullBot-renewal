@@ -1,5 +1,6 @@
 package com.zincoid.nullbot.module.config;
 
+import com.zincoid.nullbot.platform.exception.BotException;
 import lombok.Getter;
 
 /**
@@ -60,24 +61,24 @@ public enum Conf {
         try {
             return Integer.parseInt(value);
         } catch (NumberFormatException e) {
-            throw new ConfigException(key + " must be an integer", e);
+            throw BotException.invalid(key + " must be an integer", e);
         }
     }
 
     boolean parseBoolean(String value) {
         if ("true".equalsIgnoreCase(value)) return true;
         if ("false".equalsIgnoreCase(value)) return false;
-        throw new ConfigException(key + " must be true or false");
+        throw BotException.invalid(key + " must be true or false");
     }
 
     private String requireEnum(String value, String... allowed) {
         String input = value.trim();
         for (String option : allowed)
             if (option.equalsIgnoreCase(input)) return option;
-        throw new ConfigException(key + " must be one of " + String.join(", ", allowed));
+        throw BotException.invalid(key + " must be one of " + String.join(", ", allowed));
     }
 
     private void requireAtLeast(int value, int minimum) {
-        if (value < minimum) throw new ConfigException(key + " must be at least " + minimum);
+        if (value < minimum) throw BotException.invalid(key + " must be at least " + minimum);
     }
 }

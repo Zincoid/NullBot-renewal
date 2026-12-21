@@ -4,6 +4,7 @@ import com.zincoid.nullbot.bot.spi.event.BotEvent;
 import com.zincoid.nullbot.bot.spi.event.GroupEvent;
 import com.zincoid.nullbot.bot.spi.event.PrivateEvent;
 import com.zincoid.nullbot.bot.spi.port.BotClient;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.AiSource;
 import com.zincoid.nullbot.platform.persistence.enums.ChatType;
 import com.zincoid.nullbot.platform.util.ChatIds;
@@ -37,7 +38,7 @@ record ChatTurn(BotClient client, ChatType chatType, String targetId,
                     ChatIds.ofGroup(e.groupId()), event, source);
             case PrivateEvent e -> new ChatTurn(client, ChatType.PRIVATE, e.userId(),
                     ChatIds.ofPrivate(e.userId()), event, source);
-            default -> throw new ChatException(
+            default -> throw BotException.invalid(
                     "Unsupported event: " + event.getClass().getSimpleName());
         };
     }

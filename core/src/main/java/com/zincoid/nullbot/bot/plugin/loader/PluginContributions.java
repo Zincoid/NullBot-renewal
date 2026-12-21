@@ -3,9 +3,9 @@ package com.zincoid.nullbot.bot.plugin.loader;
 import com.zincoid.nullbot.bot.cmd.Cmd;
 import com.zincoid.nullbot.bot.cmd.CmdRegistry;
 import com.zincoid.nullbot.bot.plugin.Plugin;
-import com.zincoid.nullbot.bot.plugin.PluginException;
 import com.zincoid.nullbot.module.ai.tool.Tool;
 import com.zincoid.nullbot.module.ai.tool.ToolRegistry;
+import com.zincoid.nullbot.platform.exception.BotException;
 
 import java.util.List;
 
@@ -34,7 +34,7 @@ record PluginContributions(List<Cmd> cmds, List<Tool> tools) {
     static PluginContributions collect(Plugin plugin, int apiVersion) {
         PluginContributions contributions = new PluginContributions(plugin.cmds(), plugin.tools());
         if (apiVersion < 2 && !contributions.tools().isEmpty())
-            throw new PluginException("Plugins providing tools must declare apiVersion 2: " + plugin.id());
+            throw BotException.invalid("Plugins providing tools must declare apiVersion 2: " + plugin.id());
         return contributions;
     }
 
@@ -47,7 +47,7 @@ record PluginContributions(List<Cmd> cmds, List<Tool> tools) {
      */
     void register(CmdRegistry cmdRegistry, ToolRegistry toolRegistry) {
         if (!cmdRegistry.register(cmds))
-            throw new PluginException("Command name conflict");
+            throw BotException.conflict("Command name conflict");
         try {
             if (toolRegistry.register(tools)) return;
         } catch (RuntimeException | Error e) {
@@ -55,7 +55,7 @@ record PluginContributions(List<Cmd> cmds, List<Tool> tools) {
             throw e;
         }
         cmdRegistry.unregister(cmds);
-        throw new PluginException("Tool name conflict");
+        throw BotException.conflict("Tool name conflict");
     }
 
     /**

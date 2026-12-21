@@ -1,6 +1,6 @@
 package com.zincoid.nullbot.platform.util;
 
-import com.zincoid.nullbot.platform.exception.PlatformException;
+import com.zincoid.nullbot.platform.exception.BotException;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -31,8 +31,8 @@ public final class AtomicFiles {
      * @throws IOException when the file cannot be written or moved
      */
     public static void copy(InputStream source, Path target) throws IOException {
-        if (source == null) throw new PlatformException("Missing source");
-        if (target == null) throw new PlatformException("Missing target");
+        if (source == null) throw BotException.invalid("Missing source");
+        if (target == null) throw BotException.invalid("Missing target");
         Path file = target.toAbsolutePath().normalize();
         Path dir = file.getParent();
         if (dir == null) throw new IOException("Invalid target: " + target);
@@ -75,8 +75,8 @@ public final class AtomicFiles {
     }
 
     private static void move(Path source, Path target, boolean replace) throws IOException {
-        if (source == null) throw new PlatformException("Missing source");
-        if (target == null) throw new PlatformException("Missing target");
+        if (source == null) throw BotException.invalid("Missing source");
+        if (target == null) throw BotException.invalid("Missing target");
         try {
             if (replace) {
                 Files.move(source, target, StandardCopyOption.REPLACE_EXISTING,

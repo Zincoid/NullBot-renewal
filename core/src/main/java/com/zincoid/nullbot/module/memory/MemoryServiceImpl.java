@@ -3,6 +3,7 @@ package com.zincoid.nullbot.module.memory;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.zincoid.nullbot.module.setting.GroupSettingService;
 import com.zincoid.nullbot.module.setting.UserSettingService;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.ChatType;
 import com.zincoid.nullbot.platform.persistence.enums.MemoryType;
 import com.zincoid.nullbot.platform.persistence.mapper.MemoryMapper;
@@ -57,14 +58,14 @@ public class MemoryServiceImpl extends ServiceImpl<MemoryMapper, Memory> impleme
     public void putEpisodic(String chatId, String content) {
         requireChatId(chatId);
         if (content == null || content.isBlank())
-            throw new MemoryException("Missing content");
+            throw BotException.invalid("Missing content");
         LocalDateTime now = LocalDateTime.now();
         Memory existing = queryEpisodic(chatId);
         if (existing != null) {
             existing.setContent(content);
             existing.setUpdatedAt(now);
             if (!updateById(existing))
-                throw new MemoryException("Failed to update episodic memory");
+                throw BotException.internal("Failed to update episodic memory");
             log.info("Episodic memory updated: chat={}, id={}", chatId, existing.getId());
             return;
         }
@@ -76,7 +77,7 @@ public class MemoryServiceImpl extends ServiceImpl<MemoryMapper, Memory> impleme
                 .updatedAt(now)
                 .build();
         if (!save(memory))
-            throw new MemoryException("Failed to save episodic memory");
+            throw BotException.internal("Failed to save episodic memory");
         log.info("Episodic memory saved: chat={}, id={}", chatId, memory.getId());
     }
 
@@ -106,10 +107,10 @@ public class MemoryServiceImpl extends ServiceImpl<MemoryMapper, Memory> impleme
     public Memory addSemantic(String chatId, String content) {
         requireChatId(chatId);
         if (content == null || content.isBlank())
-            throw new MemoryException("Missing content");
+            throw BotException.invalid("Missing content");
         String normalized = content.strip().replaceAll("\\s+", " ");
         if (normalized.length() > MAX_SEMANTIC_CONTENT)
-            throw new MemoryException("Content too long: " + normalized.length());
+            throw BotException.invalid("Content too long: " + normalized.length());
         Memory existing = lambdaQuery()
                 .eq(Memory::getChatId, chatId)
                 .eq(Memory::getType, MemoryType.SEMANTIC)
@@ -126,7 +127,7 @@ public class MemoryServiceImpl extends ServiceImpl<MemoryMapper, Memory> impleme
                 .updatedAt(now)
                 .build();
         if (!save(memory))
-            throw new MemoryException("Failed to save memory");
+            throw BotException.internal("Failed to save memory");
         log.info("Memory saved: chat={}, id={}", chatId, memory.getId());
         return memory;
     }
@@ -226,6 +227,6 @@ public class MemoryServiceImpl extends ServiceImpl<MemoryMapper, Memory> impleme
 
     private static void requireChatId(String chatId) {
         if (chatId == null || chatId.isBlank())
-            throw new MemoryException("Missing key: chatId");
+            throw BotException.invalid("Missing key: chatId");
     }
 }

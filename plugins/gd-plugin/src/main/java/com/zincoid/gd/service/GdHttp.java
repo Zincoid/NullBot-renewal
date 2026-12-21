@@ -2,8 +2,8 @@ package com.zincoid.gd.service;
 
 import com.zincoid.gd.GdException;
 import com.zincoid.gd.config.GdConfig;
-import com.zincoid.nullbot.module.http.HttpException;
 import com.zincoid.nullbot.module.http.HttpService;
+import com.zincoid.nullbot.platform.exception.BotException;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -34,7 +34,7 @@ public final class GdHttp {
                 .withHeader("User-Agent", config.userAgent());
         try {
             options = options.withProxy(config.proxy());
-        } catch (IllegalArgumentException e) {
+        } catch (BotException e) {
             throw new GdException("Invalid proxy", e);
         }
         this.base = options;
@@ -55,7 +55,7 @@ public final class GdHttp {
             options = options.withHeader("Accept", accept);
         try {
             return http.get(url, options);
-        } catch (HttpException e) {
+        } catch (BotException e) {
             throw new GdException("HTTP request failed", e);
         }
     }
@@ -89,7 +89,7 @@ public final class GdHttp {
         try {
             return http.post(url, body.toString().getBytes(StandardCharsets.UTF_8),
                     "application/x-www-form-urlencoded", options);
-        } catch (HttpException e) {
+        } catch (BotException e) {
             throw new GdException("HTTP request failed", e);
         }
     }

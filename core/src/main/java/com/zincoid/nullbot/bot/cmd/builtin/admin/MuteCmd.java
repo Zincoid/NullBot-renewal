@@ -4,14 +4,12 @@ import com.zincoid.nullbot.bot.cmd.Cmd;
 import com.zincoid.nullbot.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.bot.cmd.CmdContext;
 import com.zincoid.nullbot.bot.cmd.CmdMapping;
-import com.zincoid.nullbot.bot.cmd.CmdWarnException;
 import com.zincoid.nullbot.bot.spi.event.GroupMsgEvent;
+import com.zincoid.nullbot.module.i18n.Text;
 import com.zincoid.nullbot.platform.persistence.enums.Access;
 import com.zincoid.nullbot.platform.persistence.enums.Language;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-
-import java.util.List;
 
 /**
  * 禁言指令：禁言当前群的指定成员。
@@ -28,42 +26,23 @@ public class MuteCmd implements Cmd {
 
     @Override
     public void run(CmdContext ctx, GroupMsgEvent event, CmdArgs args) {
-        Target target = target(event, args);
-        if (target == null || target.userId().equals(event.selfId())) return;
-        try {
-            ctx.client().mute(event.groupId(), target.userId(), target.minutes() * 60);
-            log.info("Mute applied: group={}, target={}, minutes={}",
-                    event.groupId(), target.userId(), target.minutes());
-        } catch (RuntimeException e) {
-            log.warn("Mute failed: group={}, target={}", event.groupId(), target.userId(), e);
-        }
-    }
-
-    // ════ Helpers ═════════════════
-
-    private static Target target(GroupMsgEvent event, CmdArgs args) {
         String targetId;
         int minutes;
-        try {
-            if (args.size() == 2) {
-                targetId = args.get(0);
-                minutes = args.getInt(1);
-            } else if (args.size() == 1) {
-                List<String> at = event.content().atIds();
-                if (at.size() != 1) return null;
-                targetId = at.getFirst();
-                minutes = args.getInt(0);
-            } else {
-                return null;
-            }
-        } catch (CmdWarnException e) {
-            return null;
+        if (args.size() == 2) {
+            targetId = args.get(0);
+            minutes = args.getInt(1);
+        } else if (args.size() == 1 && event.content().atIds().size() == 1) {
+            targetId = event.content().atIds().getFirst();
+            minutes = args.getInt(0);
+        } else {
+            throw ctx.warn(args.isEmpty() ? Text.ARG_MISSING : Text.ARG_MALFORMED);
         }
-        if (minutes < 0 || minutes > MAX_MUTE_MINUTES) return null;
-        return new Target(targetId, minutes);
-    }
-
-    private record Target(String userId, int minutes) {
+        if (minutes < 0 || minutes > MAX_MUTE_MINUTES)
+            throw ctx.warn(Text.ARG_MALFORMED);
+        if (targetId.equals(event.selfId())) return;
+        ctx.client().mute(event.groupId(), targetId, minutes * 60);
+        log.info("Mute applied: group={}, target={}, minutes={}",
+                event.groupId(), targetId, minutes);
     }
 
     // ════ Cmd ═════════════════════

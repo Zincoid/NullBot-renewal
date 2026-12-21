@@ -191,7 +191,7 @@ String body = response.text();
 
 - 默认连接超时 10 秒、请求超时 20 秒、重试 0 次、响应上限 8 MiB、不使用代理。
 - `Options` 可设置请求头、超时、重试、响应上限与代理；`withRetries(n)` 只应对幂等请求启用。
-- `HttpException` 表示网络、URL、代理、参数、响应超限或中断。
+- `BotException` 表示网络、URL、代理、参数、响应超限或中断（`Kind.INVALID` / `Kind.EXTERNAL`）。
 
 ## 指令与参数
 
@@ -218,13 +218,13 @@ public class DemoCmd implements Cmd {
     private void handle(CmdContext host, CmdArgs args) {
         String keyword = args.rest("").trim();
         if (keyword.isEmpty())
-            throw new CmdWarnException(DemoText.MISSING_KEYWORD.of(host.language()));
+            throw CmdException.warn(DemoText.MISSING_KEYWORD.of(host.language()));
         String result;
         try {
             result = service.query(keyword);
         } catch (DemoException e) {
             log.warn("Demo query failed: {}", keyword, e);
-            throw new CmdWarnException(DemoText.QUERY_FAILED.of(host.language()));
+            throw CmdException.warn(DemoText.QUERY_FAILED.of(host.language()));
         }
         host.send(result);
     }
@@ -256,7 +256,7 @@ public class DemoCmd implements Cmd {
 - 长选项名至少两个字符，短选项必须是单个字母；不符合形式的参数按位置参数处理；
 - 其余参数按原顺序作为位置参数。
 
-`hasOpt` / `getOpt` 的 `name` 必须至少两个字符，`alias` 必须是单个字母，否则抛 `CmdException`。
+`hasOpt` / `getOpt` 的 `name` 必须至少两个字符，`alias` 必须是单个字母，否则抛 `BotException`。
 
 `-H` / `--help`、`-B` / `--ban`、`-U` / `--unban` 由宿主保留，插件指令不要使用这些参数。
 
@@ -324,10 +324,11 @@ public enum DemoText {
 
 异常分层：
 
-- `CmdWarnException`：用户可修正的问题，例如参数错误、缺少输入；
-- `CmdInfoException`：提示后中止，例如没有数据、已取消；
+- `CmdException.warn(...)`：用户可修正的问题，例如参数错误、缺少输入；
+- `CmdException.info(...)`：提示后中止，例如没有数据、已取消；
+- `BotException`：宿主能力调用异常，通过 `e.kind()` 区分 `INVALID` / `NOT_FOUND` / `CONFLICT` / `UNAVAILABLE` / `EXTERNAL` / `INTERNAL`；
 - 插件自定义 `XxxException`：网络、解析、图片处理等领域边界；
-- 插件指令在边界处捕获自定义异常，记录日志并转换为本地化 `CmdWarnException`。
+- 插件指令在边界处捕获自定义异常或 `BotException`，记录日志并转换为本地化 `CmdException.warn(...)`。
 
 执行成功的提示直接用 `host.send(...)` 后返回，不要为了发消息抛异常。
 
@@ -362,7 +363,7 @@ public class DemoTool implements Tool {
 }
 ```
 
-工具名必须全局唯一，建议使用 `<插件 ID>_<工具名>`。`ToolHost` 提供 `chatId()` 读取当前会话标识、`finalSent()` 判断本轮是否已发出最终消息，以及向当前会话发送消息、禁言、撤回和执行指令的能力；发送消息时可标记本轮最终消息。失败时返回 `ToolRes.error(...)`。`JsonUtils.parse` 解析失败会抛出 `PlatformException`，应在工具内捕获并转换为错误结果。工具会随插件停用或重载同步注销。
+工具名必须全局唯一，建议使用 `<插件 ID>_<工具名>`。`ToolHost` 提供 `chatId()` 读取当前会话标识、`finalSent()` 判断本轮是否已发出最终消息，以及向当前会话发送消息、禁言、撤回和执行指令的能力；发送消息时可标记本轮最终消息。失败时返回 `ToolRes.error(...)`。`JsonUtils.parse` 解析失败会抛出 `BotException`，应在工具内捕获并转换为错误结果。工具会随插件停用或重载同步注销。
 
 ## 图片渲染
 
@@ -389,7 +390,7 @@ byte[] png = context.renderer().template("demo.jte", Map.of("title", "Demo"));
 host.send(MsgContent.builder().imageBase64(png).build());
 ```
 
-渲染失败会抛出 `RenderException`（运行时异常）；指令层应捕获并转换为本地化的 `CmdWarnException`，不要让技术异常直接暴露给用户。
+渲染失败会抛出 `BotException`（运行时异常）；指令层应捕获并转换为本地化的 `CmdException.warn(...)`，不要让技术异常直接暴露给用户。
 
 core 提供以下排版工具，避免每个插件重复测量、截断和列对齐：
 
@@ -453,7 +454,7 @@ Path target = context.dataDir().resolve("cache").resolve("cover.png");
 UrlDownloader.download(url, target);
 ```
 
-下载会流式写入目标文件，先写同目录临时文件再原子替换；目标已存在时覆盖，父目录自动创建，失败时保留原目标。URL 非法、网络错误、非 2xx 与中断都会抛出 `HttpException`。
+下载会流式写入目标文件，先写同目录临时文件再原子替换；目标已存在时覆盖，父目录自动创建，失败时保留原目标。URL 非法、网络错误、非 2xx 与中断都会抛出 `BotException`。
 
 ## 打包、调试与排错
 
@@ -523,6 +524,6 @@ java -jar launcher/target/launcher-stdin.jar \
 - [ ] `cmds()` / `tools()` 可重复调用且无重副作用
 - [ ] 每个指令有 `getHelp(Language)`，AI 可调用指令有 `getAiHelp()`
 - [ ] 用户可见文案走 `XxxText`
-- [ ] 网络/解析异常转换为本地化 `CmdWarnException`
+- [ ] 网络/解析异常转换为本地化 `CmdException.warn(...)`
 - [ ] 使用渲染 / `properties()` / HTTP / 文件发送时，`apiVersion()` 分别 `>= 3` / `4` / `5` / `6`
 - [ ] 本地 stdin 适配器验证通过

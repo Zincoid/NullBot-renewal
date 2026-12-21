@@ -72,12 +72,17 @@ public class CmdDispatcher {
         log.info("Command start: {}", req.name());
         try {
             new CmdChain(handlers).doHandle(ctx);
-        } catch (CmdInfoException e) {
-            log.info("Cmd info: {}", e.getMessage());
-            ctx.send(e.getMessage());
-        } catch (CmdWarnException e) {
-            log.warn("Cmd warning: {}", e.getMessage());
-            ctx.send(Text.CMD_WARN, e.getMessage());
+        } catch (CmdException e) {
+            switch (e.kind()) {
+                case INFO -> {
+                    log.info("Cmd info: {}", e.getMessage());
+                    ctx.send(e.getMessage());
+                }
+                case WARN -> {
+                    log.warn("Cmd warning: {}", e.getMessage());
+                    ctx.send(Text.CMD_WARN, e.getMessage());
+                }
+            }
         } catch (Exception e) {
             log.error("Cmd fatal: {}", e.getMessage(), e);
             ctx.send(Text.CMD_ERROR, e.getMessage());

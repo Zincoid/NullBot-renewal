@@ -3,10 +3,10 @@ package com.zincoid.nullbot.console.controller;
 import com.zincoid.nullbot.console.dto.FileUpdate;
 import com.zincoid.nullbot.console.dto.FileView;
 import com.zincoid.nullbot.console.dto.PageView;
-import com.zincoid.nullbot.console.exception.ConsoleException;
 import com.zincoid.nullbot.console.util.ConsoleDownloads;
 import com.zincoid.nullbot.console.util.ConsoleValidation;
 import com.zincoid.nullbot.module.file.FileService;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.BizType;
 import com.zincoid.nullbot.platform.persistence.po.File;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -141,14 +141,14 @@ public class FileController {
 
     private File file(Long id) {
         File file = fileService.getById(id);
-        if (file == null) throw new ConsoleException(HttpStatus.NOT_FOUND, "File not found: " + id);
+        if (file == null) throw BotException.notFound("File not found: " + id);
         return file;
     }
 
     private static BizType bizType(Integer value) {
         BizType type = BizType.fromValue(value);
         if (type == null)
-            throw new ConsoleException(HttpStatus.BAD_REQUEST, "Unknown biz type: " + value);
+            throw BotException.invalid("Unknown biz type: " + value);
         return type;
     }
 }

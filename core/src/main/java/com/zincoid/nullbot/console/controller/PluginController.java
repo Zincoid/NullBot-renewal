@@ -4,8 +4,8 @@ import com.zincoid.nullbot.bot.plugin.loader.PluginLoader;
 import com.zincoid.nullbot.bot.plugin.loader.PluginStatus;
 import com.zincoid.nullbot.console.dto.PluginListView;
 import com.zincoid.nullbot.console.dto.PluginView;
-import com.zincoid.nullbot.console.exception.ConsoleException;
 import com.zincoid.nullbot.console.util.ConsoleValidation;
+import com.zincoid.nullbot.platform.exception.BotException;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.io.FilenameUtils;
@@ -139,7 +139,7 @@ public class PluginController {
     public ResponseEntity<Void> delete(@PathVariable String jar) {
         String jarName = ConsoleValidation.pluginJar(jar);
         if (!pluginLoader.delete(jarName))
-            throw new ConsoleException(HttpStatus.NOT_FOUND, "Plugin not found: " + jarName);
+            throw BotException.notFound("Plugin not found: " + jarName);
         return ResponseEntity.noContent().build();
     }
 }

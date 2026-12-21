@@ -1,7 +1,7 @@
 package com.zincoid.sb6657.service;
 
-import com.zincoid.nullbot.module.http.HttpException;
 import com.zincoid.nullbot.module.http.HttpService;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.sb6657.SB6657Exception;
 import lombok.RequiredArgsConstructor;
 
@@ -32,7 +32,7 @@ public final class SB6657Http {
     public HttpService.Response get() {
         try {
             return http.get(API_URL, OPTIONS);
-        } catch (HttpException e) {
+        } catch (BotException e) {
             throw new SB6657Exception("Request failed", e);
         }
     }

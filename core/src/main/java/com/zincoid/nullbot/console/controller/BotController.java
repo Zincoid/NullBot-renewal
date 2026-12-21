@@ -2,6 +2,7 @@ package com.zincoid.nullbot.console.controller;
 
 import com.zincoid.nullbot.bot.BotHolder;
 import com.zincoid.nullbot.bot.spi.model.UserInfo;
+import com.zincoid.nullbot.bot.spi.port.BotClient;
 import com.zincoid.nullbot.console.dto.BotView;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.RequiredArgsConstructor;
@@ -34,9 +35,10 @@ public class BotController {
     @GetMapping
     public BotView bot() {
         String selfId = botHolder.onlineId();
-        if (selfId == null) return new BotView(false, null, null, null);
+        BotClient client = botHolder.getClient();
+        if (selfId == null || client == null) return new BotView(false, null, null, null);
         try {
-            UserInfo info = botHolder.getClient().getLoginInfo();
+            UserInfo info = client.getLoginInfo();
             return new BotView(true, info.userId(), info.nickname(), info.avatar());
         } catch (RuntimeException e) {
             log.warn("Bot info unavailable: {}", selfId, e);

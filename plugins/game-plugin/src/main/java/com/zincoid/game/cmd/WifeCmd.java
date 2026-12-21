@@ -5,9 +5,8 @@ import com.zincoid.game.service.GameResources;
 import com.zincoid.nullbot.bot.cmd.Cmd;
 import com.zincoid.nullbot.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.bot.cmd.CmdContext;
-import com.zincoid.nullbot.bot.cmd.CmdInfoException;
+import com.zincoid.nullbot.bot.cmd.CmdException;
 import com.zincoid.nullbot.bot.cmd.CmdMapping;
-import com.zincoid.nullbot.bot.cmd.CmdWarnException;
 import com.zincoid.nullbot.bot.plugin.PluginContext;
 import com.zincoid.nullbot.bot.spi.event.GroupMsgEvent;
 import com.zincoid.nullbot.bot.spi.model.MsgContent;
@@ -72,7 +71,7 @@ public class WifeCmd implements Cmd {
                 .filter(member -> !member.userId().equals(event.selfId()))
                 .toList();
         if (members.isEmpty())
-            throw new CmdInfoException(GameText.WIFE_NO_MEMBERS.of(ctx.language()));
+            throw CmdException.info(GameText.WIFE_NO_MEMBERS.of(ctx.language()));
         setMember(ctx, event, members.get(
                 ThreadLocalRandom.current().nextInt(members.size())).userId());
     }
@@ -111,7 +110,7 @@ public class WifeCmd implements Cmd {
             throw ctx.warn(Text.ARG_MALFORMED);
         GameResources.Resource wife = resources.random(keyword);
         if (wife == null)
-            throw new CmdInfoException(GameText.WIFE_NO_RESULT.of(ctx.language()));
+            throw CmdException.info(GameText.WIFE_NO_RESULT.of(ctx.language()));
         Pick pick = new Pick(wife.path().toString(), wife.character(),
                 wife.path().toUri().toString(), wife.category(), LocalDate.now());
         animePicks.put(event.userId(), pick);
@@ -134,7 +133,7 @@ public class WifeCmd implements Cmd {
 
     private void requireManager(CmdContext ctx, String userId) {
         if (context.users().getAccess(userId).getValue() < Access.MANAGER.getValue())
-            throw new CmdWarnException(GameText.WIFE_NOT_ALLOWED.of(ctx.language()));
+            throw CmdException.warn(GameText.WIFE_NOT_ALLOWED.of(ctx.language()));
     }
 
     private static String optValue(CmdContext ctx, CmdArgs args, String name, String alias) {

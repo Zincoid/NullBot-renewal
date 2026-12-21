@@ -3,8 +3,8 @@ package com.zincoid.pubg.cmd;
 import com.zincoid.nullbot.bot.cmd.Cmd;
 import com.zincoid.nullbot.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.bot.cmd.CmdContext;
+import com.zincoid.nullbot.bot.cmd.CmdException;
 import com.zincoid.nullbot.bot.cmd.CmdMapping;
-import com.zincoid.nullbot.bot.cmd.CmdWarnException;
 import com.zincoid.nullbot.bot.spi.event.GroupMsgEvent;
 import com.zincoid.nullbot.bot.spi.event.PrivateMsgEvent;
 import com.zincoid.nullbot.bot.spi.model.MsgContent;
@@ -48,7 +48,7 @@ public class PubgCmd implements Cmd {
         }
         Path path = resources.path(name);
         if (path == null)
-            throw new CmdWarnException(PubgText.UNSUPPORTED_MAP.of(ctx.language(), name));
+            throw CmdException.warn(PubgText.UNSUPPORTED_MAP.of(ctx.language(), name));
         ctx.send(MsgContent.builder().image(path.toUri().toString()).build());
         log.info("PUBG map sent: {}", path.getFileName());
     }

@@ -1,10 +1,10 @@
 package com.zincoid.nullbot.module.ai.memory;
 
-import com.zincoid.nullbot.module.ai.AiException;
 import com.zincoid.nullbot.module.ai.message.AiMsg;
 import com.zincoid.nullbot.module.ai.message.AssistantMsg;
 import com.zincoid.nullbot.module.ai.message.UserMsg;
 import com.zincoid.nullbot.module.message.MessageService;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.MessageRole;
 import com.zincoid.nullbot.platform.persistence.po.Message;
 import com.zincoid.nullbot.platform.util.UserLabels;
@@ -42,7 +42,7 @@ public class MessageWindowMemory implements WorkingMemory {
     @Override
     public void save(String chatId, String messageId, String userId, String nickname,
                     AiMsg message) {
-        if (message == null) throw new AiException("Missing key: message");
+        if (message == null) throw BotException.invalid("Missing key: message");
         Message.MessageBuilder builder = Message.builder()
                 .id(messageId)
                 .chatId(chatId)
@@ -56,7 +56,7 @@ public class MessageWindowMemory implements WorkingMemory {
                     .role(MessageRole.ASSISTANT)
                     .content(m.content())
                     .reasoning(m.reasoning());
-            default -> throw new AiException("Unsupported message: " + message);
+            default -> throw BotException.invalid("Unsupported message: " + message);
         }
         messageService.record(builder.build());
     }

@@ -2,6 +2,7 @@ package com.zincoid.nullbot.module.common;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.Access;
 import com.zincoid.nullbot.platform.persistence.mapper.UserMapper;
 import com.zincoid.nullbot.platform.persistence.po.User;
@@ -21,8 +22,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
     @Override
     public void register(String id, String name) {
-        if (id == null || id.isBlank()) throw new CommonException("Missing key: id");
-        if (name == null || name.isBlank()) throw new CommonException("Missing key: name");
+        if (id == null || id.isBlank()) throw BotException.invalid("Missing key: id");
+        if (name == null || name.isBlank()) throw BotException.invalid("Missing key: name");
         User user = getById(id);
         if (user == null) {
             user = new User(id, name);
@@ -41,12 +42,12 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     public void update(String id, String name) {
         if (name == null)
-            throw new CommonException("Missing name: " + id);
+            throw BotException.invalid("Missing name: " + id);
         boolean updated = lambdaUpdate()
                 .eq(User::getId, id)
                 .set(User::getName, name)
                 .update();
-        if (!updated) throw new CommonException("User not found: " + id);
+        if (!updated) throw BotException.notFound("User not found: " + id);
     }
 
     // ════ Access ══════════════════
@@ -54,18 +55,18 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     @Override
     public Access getAccess(String id) {
         User user = getById(id);
-        if (user == null) throw new CommonException("User not found: " + id);
+        if (user == null) throw BotException.notFound("User not found: " + id);
         return user.getAccess();
     }
 
     @Override
     public void setAccess(String id, Access access) {
-        if (access == null) throw new CommonException("Missing key: access");
+        if (access == null) throw BotException.invalid("Missing key: access");
         boolean updated = lambdaUpdate()
                 .eq(User::getId, id)
                 .set(User::getAccess, access)
                 .update();
-        if (!updated) throw new CommonException("User not found: " + id);
+        if (!updated) throw BotException.notFound("User not found: " + id);
     }
 
     @Override
@@ -97,7 +98,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 .eq(User::getId, id)
                 .set(User::getPrivateCmdEnabled, enabled)
                 .update();
-        if (!updated) throw new CommonException("User not found: " + id);
+        if (!updated) throw BotException.notFound("User not found: " + id);
     }
 
     @Override
@@ -106,14 +107,14 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
                 .eq(User::getId, id)
                 .set(User::getPrivateAiChatEnabled, enabled)
                 .update();
-        if (!updated) throw new CommonException("User not found: " + id);
+        if (!updated) throw BotException.notFound("User not found: " + id);
     }
 
     // ════ Delete ══════════════════
 
     @Override
     public void delete(String id) {
-        if (!removeById(id)) throw new CommonException("User not found: " + id);
+        if (!removeById(id)) throw BotException.notFound("User not found: " + id);
         log.info("User deleted: {}", id);
     }
 

@@ -1,7 +1,7 @@
 package com.zincoid.nullbot.platform.configuration;
 
 import com.zaxxer.hikari.HikariDataSource;
-import com.zincoid.nullbot.platform.exception.PlatformException;
+import com.zincoid.nullbot.platform.exception.BotException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -37,7 +37,7 @@ public class DataSourceConfiguration {
     @Bean
     public DataSource dataSource(DbProperties properties) {
         DbProperties.DbType type = properties.getType();
-        if (type == null) throw new PlatformException("nullbot.db.type must be mysql or sqlite");
+        if (type == null) throw BotException.invalid("nullbot.db.type must be mysql or sqlite");
         return switch (type) {
             case MYSQL -> mysql(properties.getMysql());
             case SQLITE -> sqlite(properties.getSqlite().getPath());
@@ -53,7 +53,7 @@ public class DataSourceConfiguration {
      */
     private static HikariDataSource mysql(DbProperties.Mysql config) {
         if (!StringUtils.hasText(config.getDatabase()) || !StringUtils.hasText(config.getUsername()))
-            throw new PlatformException("MySQL is selected but nullbot.db.mysql.database or username is missing");
+            throw BotException.invalid("MySQL is selected but nullbot.db.mysql.database or username is missing");
         String host = StringUtils.hasText(config.getHost()) ? config.getHost() : "localhost";
         int port = config.getPort() > 0 ? config.getPort() : 3306;
         String url = "jdbc:mysql://" + host + ":" + port + "/" + config.getDatabase();
@@ -69,7 +69,7 @@ public class DataSourceConfiguration {
             return dataSource;
         } catch (Exception exception) {
             dataSource.close();
-            throw new PlatformException("MySQL connection failed: " + url, exception);
+            throw BotException.internal("MySQL connection failed: " + url, exception);
         }
     }
 
@@ -82,14 +82,14 @@ public class DataSourceConfiguration {
      * @return the SQLite data source
      */
     private static HikariDataSource sqlite(String path) {
-        if (!StringUtils.hasText(path)) throw new PlatformException("nullbot.db.sqlite.path must not be blank");
+        if (!StringUtils.hasText(path)) throw BotException.invalid("nullbot.db.sqlite.path must not be blank");
         Path file = Path.of(path).toAbsolutePath().normalize();
         Path parent = file.getParent();
         if (parent != null)
             try {
                 Files.createDirectories(parent);
             } catch (IOException exception) {
-                throw new PlatformException("Cannot create SQLite directory: " + parent, exception);
+                throw BotException.internal("Cannot create SQLite directory: " + parent, exception);
             }
         String url = "jdbc:sqlite:" + file.toString().replace('\\', '/') + "?journal_mode=WAL&busy_timeout=5000";
         HikariDataSource dataSource = new HikariDataSource();
@@ -102,7 +102,7 @@ public class DataSourceConfiguration {
             ScriptUtils.executeSqlScript(connection, new ClassPathResource(SQLITE_SCHEMA));
         } catch (Exception exception) {
             dataSource.close();
-            throw new PlatformException("Failed to initialize SQLite schema", exception);
+            throw BotException.internal("Failed to initialize SQLite schema", exception);
         }
         log.info("SQLite connected: {}", file);
         return dataSource;

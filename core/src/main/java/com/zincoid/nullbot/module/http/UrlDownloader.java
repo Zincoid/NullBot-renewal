@@ -1,5 +1,6 @@
 package com.zincoid.nullbot.module.http;
 
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.util.AtomicFiles;
 import org.apache.commons.io.IOUtils;
 
@@ -52,12 +53,12 @@ public final class UrlDownloader {
      * @return the target file
      */
     public static Path download(String url, Path target) {
-        if (target == null) throw new HttpException("Missing target");
+        if (target == null) throw BotException.invalid("Missing target");
         try (InputStream in = stream(url)) {
             AtomicFiles.copy(in, target);
             return target;
         } catch (IOException e) {
-            throw new HttpException("Download failed", e);
+            throw BotException.external("Download failed", e);
         }
     }
 
@@ -70,21 +71,21 @@ public final class UrlDownloader {
                     .GET()
                     .build();
         } catch (IllegalArgumentException e) {
-            throw new HttpException("Invalid HTTP request", e);
+            throw BotException.invalid("Invalid HTTP request", e);
         }
         try {
             HttpResponse<InputStream> resp = HTTP_CLIENT.send(
                     request, HttpResponse.BodyHandlers.ofInputStream());
             if (resp.statusCode() / 100 != 2) {
                 IOUtils.closeQuietly(resp.body());
-                throw new HttpException("Download failed: status=" + resp.statusCode());
+                throw BotException.external("Download failed: status=" + resp.statusCode());
             }
             return resp.body();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new HttpException("Download interrupted", e);
+            throw BotException.external("Download interrupted", e);
         } catch (IOException e) {
-            throw new HttpException("Download failed", e);
+            throw BotException.external("Download failed", e);
         }
     }
 }

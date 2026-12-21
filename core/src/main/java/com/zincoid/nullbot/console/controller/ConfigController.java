@@ -2,14 +2,13 @@ package com.zincoid.nullbot.console.controller;
 
 import com.zincoid.nullbot.console.dto.ConfigUpdate;
 import com.zincoid.nullbot.console.dto.ConfigView;
-import com.zincoid.nullbot.console.exception.ConsoleException;
 import com.zincoid.nullbot.module.config.Conf;
 import com.zincoid.nullbot.module.config.ConfigService;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.po.Config;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -106,6 +105,6 @@ public class ConfigController {
         for (Conf conf : Conf.values())
             if (conf.getKey().equalsIgnoreCase(raw) || conf.name().equalsIgnoreCase(raw))
                 return conf;
-        throw new ConsoleException(HttpStatus.NOT_FOUND, "Unknown config key: " + raw);
+        throw BotException.notFound("Unknown config key: " + raw);
     }
 }

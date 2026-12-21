@@ -1,6 +1,6 @@
 package com.zincoid.nullbot.module.render.svg;
 
-import com.zincoid.nullbot.module.render.RenderException;
+import com.zincoid.nullbot.platform.exception.BotException;
 import io.brunoborges.jairosvg.JairoSVG;
 import org.springframework.stereotype.Component;
 
@@ -15,7 +15,7 @@ public class JairoSvgRasterizer implements SvgRasterizer {
 
     @Override
     public synchronized byte[] png(String svg) {
-        if (svg == null || svg.isBlank()) throw new RenderException("Missing key: svg");
+        if (svg == null || svg.isBlank()) throw BotException.invalid("Missing key: svg");
         try {
             // Fractional metrics keeps monospaced advances consistent; integer metrics round some glyphs to 8/10px.
             return JairoSVG.builder()
@@ -24,7 +24,7 @@ public class JairoSvgRasterizer implements SvgRasterizer {
                     .fromString(svg)
                     .toPng();
         } catch (Exception e) {
-            throw new RenderException("Failed to rasterize SVG", e);
+            throw BotException.internal("Failed to rasterize SVG", e);
         }
     }
 }

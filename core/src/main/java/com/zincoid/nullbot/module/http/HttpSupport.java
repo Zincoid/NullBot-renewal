@@ -1,5 +1,7 @@
 package com.zincoid.nullbot.module.http;
 
+import com.zincoid.nullbot.platform.exception.BotException;
+
 import java.net.InetSocketAddress;
 import java.net.ProxySelector;
 import java.net.URI;
@@ -28,16 +30,16 @@ final class HttpSupport {
      */
     static URI uri(String url) {
         if (url == null || url.isBlank())
-            throw new HttpException("Missing URL");
+            throw BotException.invalid("Missing URL");
         URI uri;
         try {
             uri = URI.create(url);
         } catch (IllegalArgumentException e) {
-            throw new HttpException("Malformed URL", e);
+            throw BotException.invalid("Malformed URL", e);
         }
         String scheme = uri.getScheme();
         if (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))
-            throw new HttpException("Unsupported URL scheme: " + scheme);
+            throw BotException.invalid("Unsupported URL scheme: " + scheme);
         return uri;
     }
 

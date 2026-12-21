@@ -4,9 +4,8 @@ import com.zincoid.game.GameText;
 import com.zincoid.nullbot.bot.cmd.Cmd;
 import com.zincoid.nullbot.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.bot.cmd.CmdContext;
-import com.zincoid.nullbot.bot.cmd.CmdInfoException;
+import com.zincoid.nullbot.bot.cmd.CmdException;
 import com.zincoid.nullbot.bot.cmd.CmdMapping;
-import com.zincoid.nullbot.bot.cmd.CmdWarnException;
 import com.zincoid.nullbot.bot.input.InputMode;
 import com.zincoid.nullbot.bot.input.InputResult;
 import com.zincoid.nullbot.bot.plugin.PluginContext;
@@ -15,7 +14,7 @@ import com.zincoid.nullbot.bot.spi.model.MsgContent;
 import com.zincoid.nullbot.module.ai.message.AiMsg;
 import com.zincoid.nullbot.module.ai.model.ModelReq;
 import com.zincoid.nullbot.module.ai.model.ModelRes;
-import com.zincoid.nullbot.platform.exception.PlatformException;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.Effort;
 import com.zincoid.nullbot.platform.persistence.enums.Language;
 import com.zincoid.nullbot.platform.util.JsonUtils;
@@ -66,7 +65,7 @@ public class QuizCmd implements Cmd {
     public void run(CmdContext ctx, GroupMsgEvent event, CmdArgs args) {
         String userId = event.userId();
         if (!inGame.add(userId))
-            throw new CmdInfoException(GameText.QUIZ_ALREADY_IN_GAME.of(ctx.language()));
+            throw CmdException.info(GameText.QUIZ_ALREADY_IN_GAME.of(ctx.language()));
         try {
             String topic = args.rest(GameText.QUIZ_DEFAULT_TOPIC.of(ctx.language())).trim();
             ctx.send(GameText.QUIZ_GENERATING.of(ctx.language()));
@@ -102,28 +101,28 @@ public class QuizCmd implements Cmd {
                     MAX_TOKENS));
         } catch (RuntimeException e) {
             log.warn("Quiz generation failed: {}", e.getMessage());
-            throw new CmdWarnException(GameText.QUIZ_GENERATE_FAILED.of(ctx.language()));
+            throw CmdException.warn(GameText.QUIZ_GENERATE_FAILED.of(ctx.language()));
         }
         String raw = res.content();
         if (raw == null || raw.isBlank())
-            throw new CmdWarnException(GameText.QUIZ_EMPTY_RESPONSE.of(ctx.language()));
+            throw CmdException.warn(GameText.QUIZ_EMPTY_RESPONSE.of(ctx.language()));
         try {
             QuizData data = JsonUtils.parse(extractJson(ctx, raw), QuizData.class);
             String answer = data.answer() == null
                     ? "" : data.answer().trim().toUpperCase(Locale.ROOT);
             String question = data.question() == null ? "" : data.question().trim();
             if (!answer.matches("[A-Z]") || question.isEmpty())
-                throw new CmdWarnException(GameText.QUIZ_MALFORMED_RESPONSE.of(ctx.language()));
+                throw CmdException.warn(GameText.QUIZ_MALFORMED_RESPONSE.of(ctx.language()));
             int timeout = Math.clamp(data.timeout(), MIN_TIMEOUT, MAX_TIMEOUT);
             return new QuizData(answer, timeout, question);
-        } catch (PlatformException e) {
-            throw new CmdWarnException(GameText.QUIZ_MALFORMED_RESPONSE.of(ctx.language()));
+        } catch (BotException e) {
+            throw CmdException.warn(GameText.QUIZ_MALFORMED_RESPONSE.of(ctx.language()));
         }
     }
 
     private static String extractJson(CmdContext ctx, String raw) {
         int start = raw.indexOf('{');
-        if (start < 0) throw new CmdWarnException(GameText.QUIZ_MALFORMED_RESPONSE.of(ctx.language()));
+        if (start < 0) throw CmdException.warn(GameText.QUIZ_MALFORMED_RESPONSE.of(ctx.language()));
         return raw.substring(start);
     }
 

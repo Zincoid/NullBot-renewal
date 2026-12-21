@@ -1,6 +1,7 @@
 package com.zincoid.nullbot.bot.cmd;
 
 import com.zincoid.nullbot.platform.configuration.CmdProperties;
+import com.zincoid.nullbot.platform.exception.BotException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -30,7 +31,7 @@ public class CmdRegistry {
     public CmdRegistry(CmdProperties cmdProperties, List<Cmd> cmds) {
         this.cmdProperties = cmdProperties;
         if (!register(cmds))
-            throw new CmdException("Built-in command registration failed");
+            throw BotException.internal("Built-in command registration failed");
         log.info("Built-in commands registered: {}", cmdMap.size());
     }
 

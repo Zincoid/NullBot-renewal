@@ -1,5 +1,6 @@
 package com.zincoid.nullbot.bot.input;
 
+import com.zincoid.nullbot.platform.exception.BotException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -56,9 +57,9 @@ public class InputManager {
      * @return the matched inputs, empty when none arrived
      */
     public List<InputResult> request(InputMode mode, String targetId, String pattern, long timeout, boolean coverable) {
-        if (mode == null) throw new InputException("Missing key: mode");
-        if (targetId == null || targetId.isBlank()) throw new InputException("Missing key: targetId");
-        if (pattern == null) throw new InputException("Missing key: pattern");
+        if (mode == null) throw BotException.invalid("Missing key: mode");
+        if (targetId == null || targetId.isBlank()) throw BotException.invalid("Missing key: targetId");
+        if (pattern == null) throw BotException.invalid("Missing key: pattern");
         String key = key(mode, targetId);
         InputEntry entry = new InputEntry(
                 new CompletableFuture<>(),
@@ -74,9 +75,9 @@ public class InputManager {
             return values(entry);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new InputException("Input wait interrupted", e);
+            throw BotException.internal("Input wait interrupted", e);
         } catch (ExecutionException e) {
-            throw new InputException("Input wait failed", e);
+            throw BotException.internal("Input wait failed", e);
         } finally {
             entries.remove(key, entry);
         }
@@ -154,7 +155,7 @@ public class InputManager {
             InputEntry previous = entries.putIfAbsent(key, entry);
             if (previous == null) return;
             if (!previous.coverable())
-                throw new InputException("Input conflict: " + mode + " " + targetId);
+                throw BotException.conflict("Input conflict: " + mode + " " + targetId);
             if (!entries.replace(key, previous, entry)) continue;
             previous.future().complete(values(previous));
             log.info("Input wait covered: mode={}, target={}", mode, targetId);

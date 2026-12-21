@@ -1,5 +1,7 @@
 package com.zincoid.nullbot.module.http;
 
+import com.zincoid.nullbot.platform.exception.BotException;
+
 /**
  * HTTP 代理地址。
  * <p>An HTTP proxy address.</p>
@@ -24,20 +26,20 @@ record ProxyAddress(String host, int port) {
             value = value.substring("https://".length());
         int split = value.lastIndexOf(':');
         if (split <= 0 || split == value.length() - 1)
-            throw new HttpException("Invalid proxy: " + raw);
+            throw BotException.invalid("Invalid proxy: " + raw);
         String host = value.substring(0, split);
         if (host.startsWith("[") && host.endsWith("]"))
             host = host.substring(1, host.length() - 1);
         if (host.isBlank())
-            throw new HttpException("Invalid proxy: " + raw);
+            throw BotException.invalid("Invalid proxy: " + raw);
         int port;
         try {
             port = Integer.parseInt(value.substring(split + 1));
         } catch (NumberFormatException e) {
-            throw new HttpException("Invalid proxy: " + raw, e);
+            throw BotException.invalid("Invalid proxy: " + raw, e);
         }
         if (port < 1 || port > 65535)
-            throw new HttpException("Invalid proxy: " + raw);
+            throw BotException.invalid("Invalid proxy: " + raw);
         return new ProxyAddress(host, port);
     }
 

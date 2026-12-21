@@ -4,6 +4,7 @@ import com.mikuac.shiro.enums.MsgTypeEnum;
 import com.mikuac.shiro.model.ArrayMsg;
 import com.zincoid.nullbot.bot.spi.model.MsgContent;
 import com.zincoid.nullbot.bot.spi.model.MsgSegment;
+import com.zincoid.nullbot.bot.spi.port.SpiException;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
@@ -41,7 +42,7 @@ public final class ShiroMapper {
                     .setData(data("id", s.messageId()));
             case MsgSegment.Face s -> new ArrayMsg().setType(MsgTypeEnum.face)
                     .setData(data("id", s.id()));
-            case MsgSegment.Raw s -> throw new ShiroException(
+            case MsgSegment.Raw s -> throw SpiException.invalid(
                     "Raw message segment is not sendable: " + s.type());
         };
     }
@@ -64,7 +65,7 @@ public final class ShiroMapper {
                 case face -> new MsgSegment.Face(requiredString(msg, "id"));
                 default -> raw(msg);
             };
-        } catch (ShiroException e) {
+        } catch (SpiException e) {
             log.warn("Malformed segment degraded to raw: {}", e.getMessage());
             return raw(msg);
         }
@@ -74,14 +75,14 @@ public final class ShiroMapper {
 
     private static void required(ArrayMsg msg, String key) {
         if (msg.getData() == null || !msg.getData().has(key))
-            throw new ShiroException("Missing key: " + key + " in " + msg.getRawType());
+            throw SpiException.invalid("Missing key: " + key + " in " + msg.getRawType());
     }
 
     private static String requiredString(ArrayMsg msg, String key) {
         required(msg, key);
         String value = msg.getStringData(key);
         if (value == null || value.isEmpty())
-            throw new ShiroException("Empty value: " + key + " in " + msg.getRawType());
+            throw SpiException.invalid("Empty value: " + key + " in " + msg.getRawType());
         return value;
     }
 
@@ -93,7 +94,7 @@ public final class ShiroMapper {
 
     private static Map<String, String> data(String key, String value) {
         if (value == null)
-            throw new ShiroException("Null value: " + key);
+            throw SpiException.invalid("Null value: " + key);
         return Map.of(key, value);
     }
 

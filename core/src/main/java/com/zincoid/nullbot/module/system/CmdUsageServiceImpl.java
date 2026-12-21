@@ -1,6 +1,7 @@
 package com.zincoid.nullbot.module.system;
 
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.ChatType;
 import com.zincoid.nullbot.platform.persistence.mapper.CmdUsageMapper;
 import com.zincoid.nullbot.platform.persistence.po.CmdUsage;
@@ -22,10 +23,10 @@ public class CmdUsageServiceImpl extends ServiceImpl<CmdUsageMapper, CmdUsage> i
 
     @Override
     public void increase(ChatType chatType, String targetId, String userId, String cmd) {
-        if (chatType == null) throw new SystemException("Missing key: chatType");
-        if (targetId == null || targetId.isBlank()) throw new SystemException("Missing key: targetId");
-        if (userId == null || userId.isBlank()) throw new SystemException("Missing key: userId");
-        if (cmd == null || cmd.isBlank()) throw new SystemException("Missing key: cmd");
+        if (chatType == null) throw BotException.invalid("Missing key: chatType");
+        if (targetId == null || targetId.isBlank()) throw BotException.invalid("Missing key: targetId");
+        if (userId == null || userId.isBlank()) throw BotException.invalid("Missing key: userId");
+        if (cmd == null || cmd.isBlank()) throw BotException.invalid("Missing key: cmd");
         baseMapper.increase(LocalDate.now(), chatType, targetId, userId, cmd);
     }
 
@@ -33,7 +34,7 @@ public class CmdUsageServiceImpl extends ServiceImpl<CmdUsageMapper, CmdUsage> i
 
     @Override
     public long total(String userId) {
-        if (userId == null || userId.isBlank()) throw new SystemException("Missing key: userId");
+        if (userId == null || userId.isBlank()) throw BotException.invalid("Missing key: userId");
         return baseMapper.totalByUser(userId);
     }
 
@@ -44,8 +45,8 @@ public class CmdUsageServiceImpl extends ServiceImpl<CmdUsageMapper, CmdUsage> i
 
     @Override
     public Stats stats(LocalDate start, LocalDate end, int limit) {
-        if (start == null || end == null) throw new SystemException("Missing key: range");
-        if (start.isAfter(end)) throw new SystemException("Invalid range: " + start + " > " + end);
+        if (start == null || end == null) throw BotException.invalid("Missing key: range");
+        if (start.isAfter(end)) throw BotException.invalid("Invalid range: " + start + " > " + end);
         int top = Math.clamp(limit, 1, 50);
         CmdUsageSummaryRow summary = baseMapper.summary(start, end);
         List<Daily> daily = baseMapper.daily(start, end).stream()

@@ -1,9 +1,9 @@
 package com.zincoid.nullbot.module.ai.model.openai;
 
-import com.zincoid.nullbot.module.ai.AiException;
 import com.zincoid.nullbot.module.ai.model.Model;
 import com.zincoid.nullbot.module.ai.model.ModelReq;
 import com.zincoid.nullbot.module.ai.model.ModelRes;
+import com.zincoid.nullbot.platform.exception.BotException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
@@ -40,12 +40,12 @@ public class OpenAiModel implements Model {
             String body = e.getResponseBodyAsString();
             if (e.getStatusCode().is4xxClientError() && insufficient(body)) {
                 log.warn("AI insufficient balance: status={}", e.getStatusCode().value());
-                throw new AiException("AI insufficient balance");
+                throw BotException.external("AI insufficient balance", e);
             }
-            throw e;
+            throw BotException.external("AI request failed: status=" + e.getStatusCode().value(), e);
         }
         if (apiRes == null)
-            throw new AiException("AI empty response");
+            throw BotException.external("AI empty response");
         return apiRes.toModelRes();
     }
 

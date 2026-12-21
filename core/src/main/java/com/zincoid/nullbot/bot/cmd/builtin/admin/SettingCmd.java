@@ -3,14 +3,14 @@ package com.zincoid.nullbot.bot.cmd.builtin.admin;
 import com.zincoid.nullbot.bot.cmd.Cmd;
 import com.zincoid.nullbot.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.bot.cmd.CmdContext;
+import com.zincoid.nullbot.bot.cmd.CmdException;
 import com.zincoid.nullbot.bot.cmd.CmdMapping;
-import com.zincoid.nullbot.bot.cmd.CmdWarnException;
 import com.zincoid.nullbot.bot.spi.event.GroupMsgEvent;
 import com.zincoid.nullbot.module.i18n.LanguageService;
 import com.zincoid.nullbot.module.i18n.Text;
 import com.zincoid.nullbot.module.setting.GroupRateLimiter;
 import com.zincoid.nullbot.module.setting.GroupSettingService;
-import com.zincoid.nullbot.module.setting.SettingException;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.Access;
 import com.zincoid.nullbot.platform.persistence.enums.Effort;
 import com.zincoid.nullbot.platform.persistence.enums.Language;
@@ -217,8 +217,8 @@ public class SettingCmd implements Cmd {
     private void save(GroupSetting setting) {
         try {
             groupSettingService.update(setting);
-        } catch (SettingException e) {
-            throw new CmdWarnException(e.getMessage());
+        } catch (BotException e) {
+            throw CmdException.warn(e.getMessage());
         }
     }
 

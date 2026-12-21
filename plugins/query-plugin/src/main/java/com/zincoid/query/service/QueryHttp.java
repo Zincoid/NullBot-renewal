@@ -1,7 +1,7 @@
 package com.zincoid.query.service;
 
-import com.zincoid.nullbot.module.http.HttpException;
 import com.zincoid.nullbot.module.http.HttpService;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.query.QueryException;
 import com.zincoid.query.config.QueryConfig;
 
@@ -99,7 +99,7 @@ public final class QueryHttp {
     private static HttpService.Response send(Supplier<HttpService.Response> request) {
         try {
             return request.get();
-        } catch (HttpException e) {
+        } catch (BotException e) {
             throw new QueryException("HTTP request failed", e);
         }
     }

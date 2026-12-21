@@ -8,12 +8,12 @@ import com.zincoid.nullbot.console.dto.ChatView;
 import com.zincoid.nullbot.console.dto.MessageSend;
 import com.zincoid.nullbot.console.dto.MessageSendView;
 import com.zincoid.nullbot.console.dto.MessageView;
-import com.zincoid.nullbot.console.exception.ConsoleException;
 import com.zincoid.nullbot.console.service.ChatNameService;
 import com.zincoid.nullbot.console.util.ConsoleDownloads;
 import com.zincoid.nullbot.console.util.ConsoleValidation;
 import com.zincoid.nullbot.module.message.AttachmentService;
 import com.zincoid.nullbot.module.message.MessageService;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.ChatType;
 import com.zincoid.nullbot.platform.persistence.enums.MessageRole;
 import com.zincoid.nullbot.platform.persistence.po.Attachment;
@@ -24,7 +24,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -137,16 +136,16 @@ public class MessageController {
         ChatType type = ChatIds.type(chatId);
         String targetId = ChatIds.rawId(chatId);
         if (type == null || targetId == null || targetId.isBlank())
-            throw new ConsoleException(HttpStatus.BAD_REQUEST, "Unknown chat: " + chatId);
+            throw BotException.invalid("Unknown chat: " + chatId);
         String selfId = botHolder.onlineId();
-        if (selfId == null)
-            throw new ConsoleException(HttpStatus.SERVICE_UNAVAILABLE, "Bot offline");
         BotClient client = botHolder.getClient();
+        if (selfId == null || client == null)
+            throw BotException.unavailable("Bot offline");
         String messageId = type == ChatType.GROUP
                 ? client.sendGroupMsg(targetId, MsgContent.of(content))
                 : client.sendPrivateMsg(targetId, MsgContent.of(content));
         if (messageId == null || messageId.isBlank())
-            throw new ConsoleException(HttpStatus.BAD_GATEWAY, "Missing message id");
+            throw BotException.external("Missing message id");
         boolean stored = recordSent(chatId, messageId, selfId, content);
         log.info("Console message sent: chat={}, id={}, stored={}", chatId, messageId, stored);
         return new MessageSendView(messageId, stored);
@@ -193,7 +192,7 @@ public class MessageController {
     public List<AttachmentView> attachments(@PathVariable String messageId) {
         String id = ConsoleValidation.required(messageId, 64, "messageId");
         if (messageService.getById(id) == null)
-            throw new ConsoleException(HttpStatus.NOT_FOUND, "Message not found: " + id);
+            throw BotException.notFound("Message not found: " + id);
         return attachmentService.listByMessageId(id).stream()
                 .map(AttachmentView::of)
                 .toList();
@@ -213,11 +212,10 @@ public class MessageController {
         String id = ConsoleValidation.required(messageId, 64, "messageId");
         Attachment attachment = attachmentService.getById(attachmentId);
         if (attachment == null || !id.equals(attachment.getMessageId()))
-            throw new ConsoleException(HttpStatus.NOT_FOUND, "Attachment not found: " + attachmentId);
+            throw BotException.notFound("Attachment not found: " + attachmentId);
         Path path = attachmentService.path(attachment);
         if (!Files.isRegularFile(path))
-            throw new ConsoleException(HttpStatus.NOT_FOUND,
-                    "Attachment content not found: " + attachmentId);
+            throw BotException.notFound("Attachment content not found: " + attachmentId);
         return ConsoleDownloads.inline(path, attachment.getOriginal(),
                 AttachmentView.contentType(attachment));
     }

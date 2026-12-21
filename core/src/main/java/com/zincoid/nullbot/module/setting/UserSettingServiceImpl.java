@@ -1,6 +1,7 @@
 package com.zincoid.nullbot.module.setting;
 
 import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.Effort;
 import com.zincoid.nullbot.platform.persistence.mapper.UserSettingMapper;
 import com.zincoid.nullbot.platform.persistence.po.UserSetting;
@@ -24,7 +25,7 @@ public class UserSettingServiceImpl extends ServiceImpl<UserSettingMapper, UserS
 
     @Override
     public UserSetting get(String userId) {
-        if (userId == null || userId.isBlank()) throw new SettingException("Missing key: userId");
+        if (userId == null || userId.isBlank()) throw BotException.invalid("Missing key: userId");
         return cache.computeIfAbsent(userId, this::load).toBuilder().build();
     }
 
@@ -32,9 +33,9 @@ public class UserSettingServiceImpl extends ServiceImpl<UserSettingMapper, UserS
 
     @Override
     public void update(UserSetting setting) {
-        if (setting == null) throw new SettingException("Missing key: setting");
+        if (setting == null) throw BotException.invalid("Missing key: setting");
         String userId = setting.getUserId();
-        if (userId == null || userId.isBlank()) throw new SettingException("Missing key: userId");
+        if (userId == null || userId.isBlank()) throw BotException.invalid("Missing key: userId");
         UserSetting existing = lambdaQuery().eq(UserSetting::getUserId, userId).one();
         if (existing == null) {
             save(setting);
@@ -45,7 +46,7 @@ public class UserSettingServiceImpl extends ServiceImpl<UserSettingMapper, UserS
             log.info("User setting updated: {}", userId);
         }
         UserSetting stored = getById(setting.getId());
-        if (stored == null) throw new SettingException("User setting not found: " + userId);
+        if (stored == null) throw BotException.internal("User setting not found: " + userId);
         cache.put(userId, stored);
     }
 

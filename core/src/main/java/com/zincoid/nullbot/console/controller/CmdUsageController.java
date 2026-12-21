@@ -2,15 +2,14 @@ package com.zincoid.nullbot.console.controller;
 
 import com.zincoid.nullbot.console.dto.CmdUsageTotalView;
 import com.zincoid.nullbot.console.dto.CmdUsageView;
-import com.zincoid.nullbot.console.exception.ConsoleException;
 import com.zincoid.nullbot.module.common.GroupService;
 import com.zincoid.nullbot.module.common.UserService;
 import com.zincoid.nullbot.module.system.CmdUsageService;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.po.Group;
 import com.zincoid.nullbot.platform.persistence.po.User;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -61,7 +60,7 @@ public class CmdUsageController {
     @GetMapping
     public CmdUsageView usage(@RequestParam(defaultValue = "14") int days) {
         if (days < 1 || days > 90)
-            throw new ConsoleException(HttpStatus.BAD_REQUEST, "Invalid days: " + days);
+            throw BotException.invalid("Invalid days: " + days);
         LocalDate end = LocalDate.now();
         LocalDate start = end.minusDays(days - 1L);
         CmdUsageService.Stats stats = cmdUsageService.stats(start, end, TOP);

@@ -1,6 +1,7 @@
 package com.zincoid.nullbot.bot.input;
 
 import com.zincoid.nullbot.module.i18n.Text;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.Language;
 
 import java.util.List;
@@ -75,7 +76,7 @@ public final class PageSelector<T> {
      */
     public void start() {
         if (!coverable && inputManager.isWaiting(InputMode.PS, userId))
-            throw new InputException("Input wait already active: " + userId);
+            throw BotException.conflict("Input wait already active: " + userId);
         sendPage();
         while (true) {
             List<InputResult> inputs = inputManager.request(
@@ -227,14 +228,14 @@ public final class PageSelector<T> {
          * @return the page selector
          */
         public PageSelector<T> build() {
-            if (title == null) throw new InputException("Missing key: title");
-            if (values == null || values.isEmpty()) throw new InputException("Missing key: values");
-            if (renderer == null) throw new InputException("Missing key: renderer");
-            if (inputManager == null) throw new InputException("Missing key: inputManager");
-            if (userId == null || userId.isBlank()) throw new InputException("Missing key: userId");
-            if (sender == null) throw new InputException("Missing key: sender");
-            if (size <= 0) throw new InputException("Malformed size: " + size);
-            if (timeout <= 0) throw new InputException("Malformed timeout: " + timeout);
+            if (title == null) throw BotException.invalid("Missing key: title");
+            if (values == null || values.isEmpty()) throw BotException.invalid("Missing key: values");
+            if (renderer == null) throw BotException.invalid("Missing key: renderer");
+            if (inputManager == null) throw BotException.invalid("Missing key: inputManager");
+            if (userId == null || userId.isBlank()) throw BotException.invalid("Missing key: userId");
+            if (sender == null) throw BotException.invalid("Missing key: sender");
+            if (size <= 0) throw BotException.invalid("Malformed size: " + size);
+            if (timeout <= 0) throw BotException.invalid("Malformed timeout: " + timeout);
             int total = values.size();
             int pages = (total + size - 1) / size;
             int current = Math.clamp(initialPage, 1, pages);

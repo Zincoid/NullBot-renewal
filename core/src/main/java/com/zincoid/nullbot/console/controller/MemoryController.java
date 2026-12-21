@@ -3,16 +3,15 @@ package com.zincoid.nullbot.console.controller;
 import com.zincoid.nullbot.console.dto.MemoryChatView;
 import com.zincoid.nullbot.console.dto.MemoryDetailView;
 import com.zincoid.nullbot.console.dto.MemoryView;
-import com.zincoid.nullbot.console.exception.ConsoleException;
 import com.zincoid.nullbot.console.service.ChatNameService;
 import com.zincoid.nullbot.console.util.ConsoleValidation;
 import com.zincoid.nullbot.module.memory.MemoryService;
+import com.zincoid.nullbot.platform.exception.BotException;
 import com.zincoid.nullbot.platform.persistence.enums.ChatType;
 import com.zincoid.nullbot.platform.persistence.po.Memory;
 import com.zincoid.nullbot.platform.util.ChatIds;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -124,7 +123,7 @@ public class MemoryController {
                                                @RequestParam(required = false) String chatId) {
         String chat = ConsoleValidation.required(chatId, 64, "chatId");
         if (!memoryService.deleteSemantic(chat, id))
-            throw new ConsoleException(HttpStatus.NOT_FOUND, "Memory not found: " + id);
+            throw BotException.notFound("Memory not found: " + id);
         return ResponseEntity.noContent().build();
     }
 }
