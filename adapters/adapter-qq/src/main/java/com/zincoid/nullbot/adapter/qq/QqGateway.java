@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.zincoid.nullbot.adapter.qq.api.QqApi;
 import com.zincoid.nullbot.adapter.qq.api.QqHttpClient;
 import com.zincoid.nullbot.adapter.qq.model.QqModels;
-import com.zincoid.nullbot.bot.spi.port.BotLifecycle;
+import com.zincoid.nullbot.spi.port.BotLifecycle;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;

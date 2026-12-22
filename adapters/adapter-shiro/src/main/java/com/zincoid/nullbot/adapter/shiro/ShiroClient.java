@@ -8,12 +8,12 @@ import com.mikuac.shiro.dto.action.common.ActionRaw;
 import com.mikuac.shiro.dto.action.common.MsgId;
 import com.mikuac.shiro.dto.action.response.GroupMemberInfoResp;
 import com.mikuac.shiro.dto.action.response.MsgResp;
-import com.zincoid.nullbot.bot.spi.model.GroupInfo;
-import com.zincoid.nullbot.bot.spi.model.MsgContent;
-import com.zincoid.nullbot.bot.spi.model.MsgDetail;
-import com.zincoid.nullbot.bot.spi.model.UserInfo;
-import com.zincoid.nullbot.bot.spi.port.BotClient;
-import com.zincoid.nullbot.bot.spi.SpiException;
+import com.zincoid.nullbot.spi.model.GroupInfo;
+import com.zincoid.nullbot.spi.model.MsgContent;
+import com.zincoid.nullbot.spi.model.MsgDetail;
+import com.zincoid.nullbot.spi.model.UserInfo;
+import com.zincoid.nullbot.spi.port.BotClient;
+import com.zincoid.nullbot.spi.SpiException;
 
 import java.util.List;
 

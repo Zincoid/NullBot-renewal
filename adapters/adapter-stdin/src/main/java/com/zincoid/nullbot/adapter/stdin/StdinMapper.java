@@ -1,7 +1,7 @@
 package com.zincoid.nullbot.adapter.stdin;
 
-import com.zincoid.nullbot.bot.spi.model.MsgContent;
-import com.zincoid.nullbot.bot.spi.model.MsgSegment;
+import com.zincoid.nullbot.spi.model.MsgContent;
+import com.zincoid.nullbot.spi.model.MsgSegment;
 
 import java.util.stream.Collectors;
 

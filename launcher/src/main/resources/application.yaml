@@ -32,7 +32,8 @@ logging:
     name: ${nullbot.log.path:./logs/output.log}
   level:
     root: WARN
-    com.zincoid.nullbot: ${nullbot.log.level:INFO}
+    com.zincoid.nullbot: ${nullbot.log.level.app:INFO}
+    com.zincoid.nullbot.plugin: ${nullbot.log.level.plugin:WARN}
   pattern:
     console: >-
       %d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX}

@@ -2,7 +2,7 @@ package com.zincoid.nullbot.adapter.shiro;
 
 import com.mikuac.shiro.core.Bot;
 import com.mikuac.shiro.core.CoreEvent;
-import com.zincoid.nullbot.bot.spi.port.BotLifecycle;
+import com.zincoid.nullbot.spi.port.BotLifecycle;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Primary;

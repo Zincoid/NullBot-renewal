@@ -1,0 +1,74 @@
+package com.zincoid.nullbot.core.console.util;
+
+import com.zincoid.nullbot.core.bot.plugin.loader.PluginJarName;
+import com.zincoid.nullbot.core.platform.exception.BotException;
+import org.springframework.web.multipart.MultipartFile;
+
+/**
+ * 控制台请求参数的通用校验。
+ * <p>Common validation for console request parameters.</p>
+ */
+public final class ConsoleValidation {
+
+    private ConsoleValidation() {
+    }
+
+    /**
+     * 去掉首尾空白并校验长度，空串返回 null。
+     * <p>Trims the value and checks its length, returning null for a blank value.</p>
+     *
+     * @param raw   the raw value, nullable
+     * @param max   the maximum length
+     * @param field the field name used in the error message
+     * @return the trimmed value, or null when blank
+     */
+    public static String text(String raw, int max, String field) {
+        if (raw == null) return null;
+        String value = raw.trim();
+        if (value.length() > max)
+            throw BotException.invalid(field + " too long");
+        return value.isEmpty() ? null : value;
+    }
+
+    /**
+     * 校验必填文本并返回去空白后的值。
+     * <p>Validates a required text and returns its trimmed value.</p>
+     *
+     * @param raw   the raw value, nullable
+     * @param max   the maximum length
+     * @param field the field name used in the error message
+     * @return the trimmed value
+     */
+    public static String required(String raw, int max, String field) {
+        String value = text(raw, max, field);
+        if (value == null)
+            throw BotException.invalid("Missing " + field);
+        return value;
+    }
+
+    /**
+     * 校验插件 JAR 文件名。
+     * <p>Validates a plugin jar filename.</p>
+     *
+     * @param jar the plugin jar filename, nullable
+     * @return the same filename
+     */
+    public static String pluginJar(String jar) {
+        if (!PluginJarName.isValid(jar))
+            throw BotException.invalid("Invalid plugin jar: " + jar);
+        return jar;
+    }
+
+    /**
+     * 校验上传文件存在且非空。
+     * <p>Validates that an uploaded file is present and non-empty.</p>
+     *
+     * @param file the uploaded file, nullable
+     * @return the same file
+     */
+    public static MultipartFile requiredFile(MultipartFile file) {
+        if (file == null || file.isEmpty())
+            throw BotException.invalid("Empty file");
+        return file;
+    }
+}

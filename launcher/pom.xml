@@ -3,7 +3,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
-        <groupId>com.zincoid</groupId>
+        <groupId>com.zincoid.nullbot</groupId>
         <artifactId>nullbot-parent</artifactId>
         <version>${revision}</version>
     </parent>
@@ -20,7 +20,7 @@
         </dependency>
         <!-- Main -->
         <dependency>
-            <groupId>com.zincoid</groupId>
+            <groupId>com.zincoid.nullbot</groupId>
             <artifactId>core</artifactId>
             <version>${project.version}</version>
         </dependency>
@@ -56,39 +56,39 @@
             </activation>
             <dependencies>
                 <dependency>
-                    <groupId>com.zincoid</groupId>
+                    <groupId>com.zincoid.nullbot</groupId>
                     <artifactId>adapter-shiro</artifactId>
                     <version>${project.version}</version>
                 </dependency>
             </dependencies>
             <build>
-                <finalName>launcher-shiro</finalName>
+                <finalName>shiro-launcher</finalName>
             </build>
         </profile>
         <profile>
             <id>adapter-stdin</id>
             <dependencies>
                 <dependency>
-                    <groupId>com.zincoid</groupId>
+                    <groupId>com.zincoid.nullbot</groupId>
                     <artifactId>adapter-stdin</artifactId>
                     <version>${project.version}</version>
                 </dependency>
             </dependencies>
             <build>
-                <finalName>launcher-stdin</finalName>
+                <finalName>stdin-launcher</finalName>
             </build>
         </profile>
         <profile>
             <id>adapter-qq</id>
             <dependencies>
                 <dependency>
-                    <groupId>com.zincoid</groupId>
+                    <groupId>com.zincoid.nullbot</groupId>
                     <artifactId>adapter-qq</artifactId>
                     <version>${project.version}</version>
                 </dependency>
             </dependencies>
             <build>
-                <finalName>launcher-qq</finalName>
+                <finalName>qq-launcher</finalName>
             </build>
         </profile>
     </profiles>

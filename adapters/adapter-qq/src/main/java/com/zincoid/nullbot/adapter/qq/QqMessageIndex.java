@@ -1,6 +1,6 @@
 package com.zincoid.nullbot.adapter.qq;
 
-import com.zincoid.nullbot.bot.spi.model.MsgDetail;
+import com.zincoid.nullbot.spi.model.MsgDetail;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;

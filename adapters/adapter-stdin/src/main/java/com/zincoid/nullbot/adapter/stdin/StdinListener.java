@@ -1,8 +1,8 @@
 package com.zincoid.nullbot.adapter.stdin;
 
-import com.zincoid.nullbot.bot.spi.event.*;
-import com.zincoid.nullbot.bot.spi.model.MsgContent;
-import com.zincoid.nullbot.bot.spi.port.BotServer;
+import com.zincoid.nullbot.spi.event.*;
+import com.zincoid.nullbot.spi.model.MsgContent;
+import com.zincoid.nullbot.spi.port.BotServer;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

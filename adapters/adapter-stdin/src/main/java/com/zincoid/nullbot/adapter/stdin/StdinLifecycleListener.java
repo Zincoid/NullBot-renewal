@@ -1,6 +1,6 @@
 package com.zincoid.nullbot.adapter.stdin;
 
-import com.zincoid.nullbot.bot.spi.port.BotLifecycle;
+import com.zincoid.nullbot.spi.port.BotLifecycle;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;

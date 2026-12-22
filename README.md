@@ -68,7 +68,7 @@ java -jar launcher/target/launcher-qq.jar \
 | `nullbot.port` | `0` | HTTP 端口，`0` 表示随机 |
 | `nullbot.console.token` | 空 | 控制台令牌，空则随机生成并打印 |
 | `nullbot.docs.enabled` | `false` | OpenAPI 文档开关，开启后访问 `/swagger-ui.html` |
-| `nullbot.log.path` / `nullbot.log.level` | `./logs/output.log` / `INFO` | 日志文件与业务日志级别 |
+| `nullbot.log.path` / `level.app` / `level.plugin` | `./logs/output.log` / `INFO` / `WARN` | 日志文件、应用与插件日志级别 |
 | `nullbot.db.type` | `sqlite` | `sqlite` 或 `mysql` |
 | `nullbot.db.sqlite.path` | `./data/sqlite.db` | SQLite 文件 |
 | `nullbot.db.mysql.*` | - | MySQL 主机、端口、库名、账号、密码 |
@@ -126,15 +126,15 @@ QQ 官方机器人统一以主动消息发送（不携带 `msg_id`），不会�
 
 | 插件 | 指令 | 说明 |
 | --- | --- | --- |
-| [`hello`](plugins/hello-plugin/README.md) | `#Hello`（别名 `#你好`） | 入门示例 |
-| [`gallery`](plugins/gallery-plugin/README.md) | `#Anime`（别名 `#二次元`）、`#Zincoid`（别名 `#zn`、`#锌`） | 图库随机图片 |
-| [`game`](plugins/game-plugin/README.md) | `#Wife`（别名 `#今日老婆`）、`#Guess`（别名 `#猜`）、`#Quiz`（别名 `#问答`） | 猜图、问答与今日老婆 |
-| [`say`](plugins/say-plugin/README.md) | `#Say`（别名 `#说`；支持 `@用户`、用户 ID、`--id=<语录ID>`） | 语录图片卡片 |
-| [`gd`](plugins/gd-plugin/README.md) | `#GD`（别名 `#几何冲刺`）、`#GDDL` | Geometry Dash 关卡与 B20 |
-| [`pubg`](plugins/pubg-plugin/README.md) | `#PUBG`（别名 `#吃鸡地图`） | PUBG 地图 |
-| [`query`](plugins/query-plugin/README.md) | `#AA`（别名 `#模型查询`）、`#PRTS`（别名 `#PRTS查询`）、`#Trace`（别名 `#图溯源`、`#溯源`） | 模型排行、PRTS 与图片溯源 |
-| [`sb6657`](plugins/sb6657-plugin/README.md) | `#SB6657`（别名 `#6657`、`#玩机器`、`#玩机器烂梗`） | 随机烂梗 |
-| [`symmetry`](plugins/symmetry-plugin/README.md) | `#Symmetry`（别名 `#图像对称`、`#对称`） | 图像对称 |
+| [`hello`](plugins/plugin-hello/README.md) | `#Hello`（别名 `#你好`） | 入门示例 |
+| [`gallery`](plugins/plugin-gallery/README.md) | `#Anime`（别名 `#二次元`）、`#Zincoid`（别名 `#zn`、`#锌`） | 图库随机图片 |
+| [`game`](plugins/plugin-game/README.md) | `#Wife`（别名 `#今日老婆`）、`#Guess`（别名 `#猜`）、`#Quiz`（别名 `#问答`） | 猜图、问答与今日老婆 |
+| [`say`](plugins/plugin-say/README.md) | `#Say`（别名 `#说`；支持 `@用户`、用户 ID、`--id=<语录ID>`） | 语录图片卡片 |
+| [`gd`](plugins/plugin-gd/README.md) | `#GD`（别名 `#几何冲刺`）、`#GDDL` | Geometry Dash 关卡与 B20 |
+| [`pubg`](plugins/plugin-pubg/README.md) | `#PUBG`（别名 `#吃鸡地图`） | PUBG 地图 |
+| [`query`](plugins/plugin-query/README.md) | `#AA`（别名 `#模型查询`）、`#PRTS`（别名 `#PRTS查询`）、`#Trace`（别名 `#图溯源`、`#溯源`） | 模型排行、PRTS 与图片溯源 |
+| [`sb6657`](plugins/plugin-sb6657/README.md) | `#SB6657`（别名 `#6657`、`#玩机器`、`#玩机器烂梗`） | 随机烂梗 |
+| [`symmetry`](plugins/plugin-symmetry/README.md) | `#Symmetry`（别名 `#图像对称`、`#对称`） | 图像对称 |
 
 ### 指令禁用
 
@@ -168,11 +168,11 @@ AI 调用与输入 / 输出词元按日记录在 `ai_usage`，控制台“概览
 
 ## 插件
 
-插件实现 `com.zincoid.nullbot.bot.plugin.Plugin`，一个 JAR 提供一个实现，并在 `META-INF/services/com.zincoid.nullbot.bot.plugin.Plugin` 中注册；可注册指令、AI 工具与图片渲染，支持 JAR 热插拔、独立数据目录和运行时启停。插件 API 当前支持 `1`–`6`，各版本能力与兼容要求见 [PLUGIN.md](PLUGIN.md)。
+插件实现 `com.zincoid.nullbot.core.bot.plugin.Plugin`，一个 JAR 提供一个实现，并在 `META-INF/services/com.zincoid.nullbot.core.bot.plugin.Plugin` 中注册；可注册指令、AI 工具与图片渲染，支持 JAR 热插拔、独立数据目录和运行时启停。插件 API 当前支持 `1`–`6`，各版本能力与兼容要求见 [PLUGIN.md](PLUGIN.md)。
 
 - 开发指南：[PLUGIN.md](PLUGIN.md)
-- 入门示例：[`plugins/hello-plugin`](plugins/hello-plugin)
-- 完整示例：[`plugins/gd-plugin`](plugins/gd-plugin)、[`plugins/query-plugin`](plugins/query-plugin)
+- 入门示例：[`plugins/plugin-hello`](plugins/plugin-hello)
+- 完整示例：[`plugins/plugin-gd`](plugins/plugin-gd)、[`plugins/plugin-query`](plugins/plugin-query)
 - 各插件的详细用法与配置：见上方插件表或插件目录下的 README
 
 插件默认启用；将 JAR 放入 `nullbot.plugin.dir`（默认 `./plugins`），或在控制台“插件”页上传，成功加载后才会注册指令。执行 `./mvnw package` 后，声明了复制步骤的插件 JAR 会进入 `workspace/plugins/`。控制台“插件数据”弹窗分为“配置”和“文件”两页：配置页编辑 `config.properties` 并可保存后重载插件，文件页管理插件数据文件。插件配置、缓存与随包资源解压文件应放在插件自己的数据目录中。

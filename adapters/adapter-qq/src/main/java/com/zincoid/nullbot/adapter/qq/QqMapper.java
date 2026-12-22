@@ -2,10 +2,10 @@ package com.zincoid.nullbot.adapter.qq;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.zincoid.nullbot.adapter.qq.model.QqModels;
-import com.zincoid.nullbot.bot.spi.event.GroupMsgEvent;
-import com.zincoid.nullbot.bot.spi.event.PrivateMsgEvent;
-import com.zincoid.nullbot.bot.spi.model.MsgContent;
-import com.zincoid.nullbot.bot.spi.model.MsgSegment;
+import com.zincoid.nullbot.spi.event.GroupMsgEvent;
+import com.zincoid.nullbot.spi.event.PrivateMsgEvent;
+import com.zincoid.nullbot.spi.model.MsgContent;
+import com.zincoid.nullbot.spi.model.MsgSegment;
 
 import java.util.ArrayList;
 import java.util.HashSet;

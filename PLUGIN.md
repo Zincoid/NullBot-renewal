@@ -1,6 +1,6 @@
 # 插件开发指南
 
-本文说明如何为 NullBot 编写外部插件。完整可运行示例见 [`plugins/hello-plugin`](plugins/hello-plugin)；包含服务、缓存、配置与图片渲染的示例见 [`plugins/gd-plugin`](plugins/gd-plugin) 和 [`plugins/query-plugin`](plugins/query-plugin)。
+本文说明如何为 NullBot 编写外部插件。完整可运行示例见 [`plugins/plugin-hello`](plugins/plugin-hello)；包含服务、缓存、配置与图片渲染的示例见 [`plugins/plugin-gd`](plugins/plugin-gd) 和 [`plugins/plugin-query`](plugins/plugin-query)。
 
 ## 目录
 
@@ -27,11 +27,11 @@
 最小模块结构：
 
 ```text
-plugins/demo-plugin/
+plugins/plugin-demo/
 ├── README.md                      # 用法与配置说明
 ├── pom.xml
 └── src/main/
-    ├── java/com/zincoid/demo/
+    ├── java/com/zincoid/nullbot/plugin/demo/
     │   ├── DemoPlugin.java          # 插件入口
     │   ├── DemoText.java            # 双语文案
     │   ├── DemoException.java
@@ -39,7 +39,7 @@ plugins/demo-plugin/
     │   ├── config/DemoConfig.java   # 可选
     │   └── service/DemoService.java # 可选
     └── resources/
-        ├── META-INF/services/com.zincoid.nullbot.bot.plugin.Plugin
+        ├── META-INF/services/com.zincoid.nullbot.core.bot.plugin.Plugin
         └── config.properties        # 可选，默认配置
 ```
 
@@ -47,16 +47,16 @@ plugins/demo-plugin/
 - 其余按需分层：`cmd`、`config`、`service`、`model`、`render`、`tool`、`store`（插件自有持久化）；
 - 单类插件不必为了结构完整创建空包；每个插件目录附带 `README.md`，根 README 只保留插件索引。
 
-在 `plugins/pom.xml` 的 `<modules>` 中加入 `demo-plugin`，然后声明模块：
+在 `plugins/pom.xml` 的 `<modules>` 中加入 `plugin-demo`，然后声明模块：
 
 ```xml
 <parent>
-    <groupId>com.zincoid</groupId>
+    <groupId>com.zincoid.nullbot</groupId>
     <artifactId>plugins</artifactId>
     <version>${revision}</version>
     <relativePath>../pom.xml</relativePath>
 </parent>
-<artifactId>demo-plugin</artifactId>
+<artifactId>plugin-demo</artifactId>
 ```
 
 `revision` 由根 `pom.xml` 的 `<revision>` 属性统一控制，发布时只需修改这一处。
@@ -64,12 +64,12 @@ plugins/demo-plugin/
 父模块已把 `core` 和 Lombok 设为 `provided`，并提供复制 JAR 到 `workspace/plugins/` 的 `maven-antrun-plugin`。
 
 - 简单插件只需在 `<build><plugins>` 中声明 `maven-antrun-plugin`；
-- 使用 JTE 模板时再声明 `jte-maven-plugin`（参考 `hello-plugin/pom.xml`）。
+- 使用 JTE 模板时再声明 `jte-maven-plugin`（参考 `plugin-hello/pom.xml`）。
 
-注册文件 `META-INF/services/com.zincoid.nullbot.bot.plugin.Plugin` 只写一行实现类全名：
+注册文件 `META-INF/services/com.zincoid.nullbot.core.bot.plugin.Plugin` 只写一行实现类全名：
 
 ```text
-com.zincoid.demo.DemoPlugin
+com.zincoid.nullbot.plugin.demo.DemoPlugin
 ```
 
 一个 JAR 只能有一个 `Plugin` 实现；缺失或多个实现都会加载失败。
@@ -79,13 +79,13 @@ com.zincoid.demo.DemoPlugin
 插件入口负责创建服务、组装指令并管理生命周期：
 
 ```java
-package com.zincoid.demo;
+package com.zincoid.nullbot.plugin.demo;
 
-import com.zincoid.demo.cmd.DemoCmd;
-import com.zincoid.demo.service.DemoService;
-import com.zincoid.nullbot.bot.cmd.Cmd;
-import com.zincoid.nullbot.bot.plugin.Plugin;
-import com.zincoid.nullbot.bot.plugin.PluginContext;
+import com.zincoid.nullbot.core.bot.cmd.Cmd;
+import com.zincoid.nullbot.core.bot.plugin.Plugin;
+import com.zincoid.nullbot.core.bot.plugin.PluginContext;
+import com.zincoid.nullbot.plugin.demo.cmd.DemoCmd;
+import com.zincoid.nullbot.plugin.demo.service.DemoService;
 
 import java.util.List;
 
@@ -195,7 +195,7 @@ String body = response.text();
 
 ## 指令与参数
 
-指令实现 `com.zincoid.nullbot.bot.cmd.Cmd`，用 `@CmdMapping` 声明名称和别名。第一个名称是指令的规范名称（`Cmd.name()`），控制台插件列表使用该名称。
+指令实现 `com.zincoid.nullbot.core.bot.cmd.Cmd`，用 `@CmdMapping` 声明名称和别名。第一个名称是指令的规范名称（`Cmd.name()`），控制台插件列表使用该名称。
 
 ```java
 @Slf4j
@@ -383,7 +383,7 @@ public class DemoTool implements Tool {
 </svg>
 ```
 
-在 `pom.xml` 中声明 `jte-maven-plugin`（参考 `hello-plugin/pom.xml`），让模板在构建时预编译进 JAR。需要渲染的指令注入 `PluginContext` 后即可使用：
+在 `pom.xml` 中声明 `jte-maven-plugin`（参考 `plugin-hello/pom.xml`），让模板在构建时预编译进 JAR。需要渲染的指令注入 `PluginContext` 后即可使用：
 
 ```java
 byte[] png = context.renderer().template("demo.jte", Map.of("title", "Demo"));
@@ -399,7 +399,7 @@ core 提供以下排版工具，避免每个插件重复测量、截断和列对
 - `ImageData`：data URI、WebP/PNG 解码、居中裁剪缩放与 PNG 编码；
 - `SvgText.fontSegments`：中英与 emoji 混排分段。
 
-core 内置字体为 JetBrains Maple Mono NF（默认，OFL）与 Noto Emoji（OFL）。插件 JAR 内 `fonts/` 下的 TTF/OTF 会在加载时自动注册，也可调用 `renderer().font(bytes)` 动态注册；`say-plugin` 使用 Noto Serif CJK SC，`hello-plugin` 使用 Bernard MT Condensed（商业字体）。字体注册是 JVM 全局的，插件卸载后不会撤销。
+core 内置字体为 JetBrains Maple Mono NF（默认，OFL）与 Noto Emoji（OFL）。插件 JAR 内 `fonts/` 下的 TTF/OTF 会在加载时自动注册，也可调用 `renderer().font(bytes)` 动态注册；`plugin-say` 使用 Noto Serif CJK SC，`plugin-hello` 使用 Bernard MT Condensed（商业字体）。字体注册是 JVM 全局的，插件卸载后不会撤销。
 
 ## 数据、配置与资源
 
@@ -407,7 +407,7 @@ core 内置字体为 JetBrains Maple Mono NF（默认，OFL）与 Noto Emoji（O
 
 插件可把默认配置放在 `src/main/resources/config.properties`；宿主会在 `start()` 前自动复制到数据目录，目标已存在时不覆盖。默认配置应使用空密钥/安全占位值。
 
-插件通过 `context.properties()` 读取原始配置，示例见 `gd-plugin/config`、`query-plugin/config` 与 `hello-plugin/config`：
+插件通过 `context.properties()` 读取原始配置，示例见 `plugin-gd/config`、`plugin-query/config` 与 `plugin-hello/config`：
 
 ```java
 String value = context.properties().get("demo.key", "default");
@@ -419,10 +419,10 @@ int limit = context.properties().getInt("demo.limit", 10);
 
 控制台“插件数据”弹窗的“配置”页可直接编辑 `config.properties`，保存后可按需重载插件；“文件”页保留插件数据文件管理。
 
-随 JAR 分发的图片 / 二进制资源可放在 `src/main/resources/`，启动时解压到数据目录；`pubg-plugin` 是示例。`PluginResources.extract` 以资源文件名为目标文件名，目标已存在时直接返回：
+随 JAR 分发的图片 / 二进制资源可放在 `src/main/resources/`，启动时解压到数据目录；`plugin-pubg` 是示例。`PluginResources.extract` 以资源文件名为目标文件名，目标已存在时直接返回：
 
 ```java
-import com.zincoid.nullbot.bot.plugin.PluginResources;
+import com.zincoid.nullbot.core.bot.plugin.PluginResources;
 
 import java.nio.file.Path;
 
@@ -448,7 +448,7 @@ Path image = PluginResources.extract(DemoPlugin.class, "/Erangel.png", context.d
 需要把网络文件保存到数据目录时，使用 `UrlDownloader.download(url, target)`：
 
 ```java
-import com.zincoid.nullbot.module.http.UrlDownloader;
+import com.zincoid.nullbot.core.module.http.UrlDownloader;
 
 Path target = context.dataDir().resolve("cache").resolve("cover.png");
 UrlDownloader.download(url, target);
@@ -461,7 +461,7 @@ UrlDownloader.download(url, target);
 构建单个插件：
 
 ```bash
-./mvnw -q -pl plugins/demo-plugin -am -DskipTests package
+./mvnw -q -pl plugins/plugin-demo -am -DskipTests package
 ```
 
 执行完整 `./mvnw package` 时，声明了 `maven-antrun-plugin` 的插件会把 JAR 复制到 `workspace/plugins/`。启用插件：
@@ -482,7 +482,7 @@ nullbot:
 - 配置 `ServicesResourceTransformer` 合并 `META-INF/services`；
 - 排除签名文件 `META-INF/*.SF`、`*.DSA`、`*.RSA` 与 `module-info.class`。
 
-完整配置可参考 `plugins/gd-plugin/pom.xml`。
+完整配置可参考 `plugins/plugin-gd/pom.xml`。
 
 使用 stdin 适配器可以在不连接 QQ 的情况下验证插件：
 
@@ -502,7 +502,7 @@ java -jar launcher/target/launcher-stdin.jar \
 - 插件 ID 不合法或与其他插件重复；
 - 提供 AI 工具但 `apiVersion()` 小于 `2`；
 - `apiVersion()` 超出 `1`–`6`；
-- 插件 JAR 包含了宿主 `com.zincoid.nullbot.*` 类；
+- 插件 JAR 包含了宿主类（`com.zincoid.nullbot.*`，`com.zincoid.nullbot.plugin.*` 除外）；
 - 第三方依赖没有 shade，运行时出现 `NoClassDefFoundError`。
 
 ## 代码风格与检查清单

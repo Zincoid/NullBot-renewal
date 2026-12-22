@@ -3,8 +3,8 @@ package com.zincoid.nullbot.adapter.qq;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.zincoid.nullbot.adapter.qq.api.QqHttpClient;
 import com.zincoid.nullbot.adapter.qq.model.QqModels;
-import com.zincoid.nullbot.bot.spi.model.MsgContent;
-import com.zincoid.nullbot.bot.spi.model.MsgDetail;
+import com.zincoid.nullbot.spi.model.MsgContent;
+import com.zincoid.nullbot.spi.model.MsgDetail;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

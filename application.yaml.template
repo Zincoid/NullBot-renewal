@@ -22,7 +22,9 @@ nullbot:
   # ─── 日志 ─────────── #
   log:
     path: ./logs/output.log
-    level: INFO
+    level:
+      app: INFO
+      plugin: WARN
 
   # ═══ 数据 ═══════════ #
 

@@ -4,8 +4,8 @@ import com.zincoid.nullbot.adapter.qq.QqException;
 import com.zincoid.nullbot.adapter.qq.QqTarget;
 import com.zincoid.nullbot.adapter.qq.QqText;
 import com.zincoid.nullbot.adapter.qq.model.QqModels;
-import com.zincoid.nullbot.bot.spi.model.MsgContent;
-import com.zincoid.nullbot.bot.spi.model.MsgSegment;
+import com.zincoid.nullbot.spi.model.MsgContent;
+import com.zincoid.nullbot.spi.model.MsgSegment;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 

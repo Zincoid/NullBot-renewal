@@ -1,11 +1,11 @@
 package com.zincoid.nullbot.adapter.stdin;
 
-import com.zincoid.nullbot.bot.spi.model.GroupInfo;
-import com.zincoid.nullbot.bot.spi.model.MsgContent;
-import com.zincoid.nullbot.bot.spi.model.MsgDetail;
-import com.zincoid.nullbot.bot.spi.model.UserInfo;
-import com.zincoid.nullbot.bot.spi.port.BotClient;
-import com.zincoid.nullbot.bot.spi.SpiException;
+import com.zincoid.nullbot.spi.model.GroupInfo;
+import com.zincoid.nullbot.spi.model.MsgContent;
+import com.zincoid.nullbot.spi.model.MsgDetail;
+import com.zincoid.nullbot.spi.model.UserInfo;
+import com.zincoid.nullbot.spi.port.BotClient;
+import com.zincoid.nullbot.spi.SpiException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 

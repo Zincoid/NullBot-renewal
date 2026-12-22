@@ -2,9 +2,9 @@ package com.zincoid.nullbot.adapter.shiro;
 
 import com.mikuac.shiro.enums.MsgTypeEnum;
 import com.mikuac.shiro.model.ArrayMsg;
-import com.zincoid.nullbot.bot.spi.SpiException;
-import com.zincoid.nullbot.bot.spi.model.MsgContent;
-import com.zincoid.nullbot.bot.spi.model.MsgSegment;
+import com.zincoid.nullbot.spi.SpiException;
+import com.zincoid.nullbot.spi.model.MsgContent;
+import com.zincoid.nullbot.spi.model.MsgSegment;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;

@@ -3,7 +3,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <parent>
-        <groupId>com.zincoid</groupId>
+        <groupId>com.zincoid.nullbot</groupId>
         <artifactId>nullbot-parent</artifactId>
         <version>${revision}</version>
     </parent>
@@ -13,20 +13,20 @@
     <description>External plugins</description>
 
     <modules>
-        <module>gallery-plugin</module>
-        <module>game-plugin</module>
-        <module>gd-plugin</module>
-        <module>hello-plugin</module>
-        <module>pubg-plugin</module>
-        <module>query-plugin</module>
-        <module>say-plugin</module>
-        <module>sb6657-plugin</module>
-        <module>symmetry-plugin</module>
+        <module>plugin-gallery</module>
+        <module>plugin-game</module>
+        <module>plugin-gd</module>
+        <module>plugin-hello</module>
+        <module>plugin-pubg</module>
+        <module>plugin-query</module>
+        <module>plugin-say</module>
+        <module>plugin-sb6657</module>
+        <module>plugin-symmetry</module>
     </modules>
 
     <dependencies>
         <dependency>
-            <groupId>com.zincoid</groupId>
+            <groupId>com.zincoid.nullbot</groupId>
             <artifactId>core</artifactId>
             <version>${project.version}</version>
             <scope>provided</scope>
