@@ -1,10 +1,10 @@
 package com.zincoid.nullbot.core.module.ai.tool;
 
-import java.util.List;
+import com.zincoid.nullbot.spi.model.MsgContent;
 
 /**
- * 工具宿主：向当前会话发送消息、禁言、撤回与执行指令的宿主能力。
- * <p>Tool host: the host capabilities to send messages, mute, recall, and run commands in the current chat.</p>
+ * 工具宿主，提供当前会话内的消息发送、禁言和撤回能力。
+ * <p>Provides message delivery, muting and recall in the current chat.</p>
  */
 public interface ToolHost {
 
@@ -17,8 +17,8 @@ public interface ToolHost {
     String chatId();
 
     /**
-     * 本轮是否已经通过发送工具发出最终消息。
-     * <p>Whether the final message of the turn has already been sent through the send tool.</p>
+     * 工具是否已经发出本轮的最终消息。
+     * <p>Whether a tool has already sent the final message of the turn.</p>
      *
      * @return true when the final message has been sent
      */
@@ -34,16 +34,14 @@ public interface ToolHost {
     }
 
     /**
-     * 向当前会话发送一条消息，可标记为本轮最终消息。
-     * <p>Sends one message to the current chat, optionally marking it as the final message of the turn.</p>
+     * 将工具构建的消息发送到当前会话，可将其标记为本轮最终消息。
+     * <p>Sends a message built by the tool to the current chat, optionally completing the turn.</p>
      *
-     * @param text    the message text, may be blank when files are present
-     * @param fileIds the collection file ids of media to attach
-     * @param replyId the platform message id to quote, nullable
-     * @param last    whether this message completes the turn
-     * @return the tool result
+     * @param content the message content
+     * @param last    whether a successful send completes the turn
+     * @return the delivery result
      */
-    ToolRes send(String text, List<Long> fileIds, String replyId, boolean last);
+    ToolRes send(MsgContent content, boolean last);
 
     /**
      * 禁言或解除禁言当前群的成员。
@@ -63,14 +61,4 @@ public interface ToolHost {
      * @return the tool result
      */
     ToolRes recall(String messageId);
-
-    /**
-     * 执行机器人指令。
-     * <p>Runs a bot command.</p>
-     *
-     * @param name   command name
-     * @param params command parameters
-     * @return the tool result
-     */
-    ToolRes cmd(String name, List<String> params);
 }

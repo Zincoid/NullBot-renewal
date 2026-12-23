@@ -22,11 +22,6 @@ public class SymmetryPlugin implements Plugin {
     }
 
     @Override
-    public int apiVersion() {
-        return 5;
-    }
-
-    @Override
     public List<Cmd> cmds() {
         return List.of(new SymmetryCmd(http));
     }

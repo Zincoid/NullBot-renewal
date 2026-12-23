@@ -9,7 +9,7 @@ import java.util.List;
  * @param jar        the plugin jar filename
  * @param id         the plugin id from the loaded instance or persisted mapping, null when unknown
  * @param version    the plugin version, null when not loaded
- * @param apiVersion the plugin API version, null when not loaded
+ * @param apiVersion the minimum API version required by the plugin, null when not loaded
  * @param cmds       the canonical command names
  * @param tools      the registered AI tool names
  * @param state      the load state
@@ -19,7 +19,7 @@ public record PluginStatus(
         String jar,
         String id,
         String version,
-        Integer apiVersion,
+        String apiVersion,
         List<String> cmds,
         List<String> tools,
         State state,
@@ -38,12 +38,12 @@ public record PluginStatus(
      * @param jar        the plugin jar filename
      * @param id         the plugin id
      * @param version    the plugin version
-     * @param apiVersion the plugin API version
+     * @param apiVersion the minimum API version required by the plugin
      * @param cmds       the canonical command names
      * @param tools      the registered AI tool names
      * @return the plugin status
      */
-    static PluginStatus loaded(String jar, String id, String version, Integer apiVersion,
+    static PluginStatus loaded(String jar, String id, String version, String apiVersion,
                                List<String> cmds, List<String> tools) {
         return new PluginStatus(jar, id, version, apiVersion, cmds, tools, State.LOADED, null);
     }

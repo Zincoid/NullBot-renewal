@@ -41,11 +41,6 @@ public class GdPlugin implements Plugin {
     }
 
     @Override
-    public int apiVersion() {
-        return 6;
-    }
-
-    @Override
     public List<Cmd> cmds() {
         return List.of(
                 new GdCmd(levels, gddl, presenter, context, progress, songs),

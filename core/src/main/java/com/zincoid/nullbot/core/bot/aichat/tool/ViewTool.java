@@ -22,7 +22,7 @@ import java.util.function.Supplier;
  */
 @Component
 @RequiredArgsConstructor
-public class View implements Tool {
+public class ViewTool implements Tool {
 
     private static final long MAX_IMAGE_BYTES = 64L * 1024 * 1024;
 
@@ -40,22 +40,22 @@ public class View implements Tool {
     }
 
     @Override
-    public ToolRes run(ToolHost host, String args) {
-        Args _args = JsonUtils.parse(args, Args.class);
-        boolean hasFile = _args.file != null;
-        boolean hasAttachment = _args.attachment != null;
+    public ToolRes run(ToolHost host, String json) {
+        Args args = JsonUtils.parse(json, Args.class);
+        boolean hasFile = args.file != null;
+        boolean hasAttachment = args.attachment != null;
         if (hasFile == hasAttachment)
             return ToolRes.error("Provide exactly one of file or attachment");
         if (hasFile) {
-            File file = fileService.getById(_args.file);
+            File file = fileService.getById(args.file);
             if (file == null)
-                return ToolRes.error("File not found: " + _args.file);
+                return ToolRes.error("File not found: " + args.file);
             return attach(file.getOriginal(), file.getSize(),
                     () -> fileService.read(file));
         }
-        Attachment attachment = attachmentService.getById(_args.attachment);
+        Attachment attachment = attachmentService.getById(args.attachment);
         if (attachment == null)
-            return ToolRes.error("Attachment not found: " + _args.attachment);
+            return ToolRes.error("Attachment not found: " + args.attachment);
         return attach(attachment.getOriginal(), attachment.getSize(),
                 () -> attachmentService.read(attachment));
     }

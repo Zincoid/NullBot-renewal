@@ -1,19 +1,14 @@
 package com.zincoid.nullbot.core.bot.aichat;
 
 import com.zincoid.nullbot.spi.model.MsgContent;
+import com.zincoid.nullbot.spi.model.MsgSegment;
 import com.zincoid.nullbot.core.module.ai.memory.WorkingMemory;
 import com.zincoid.nullbot.core.module.ai.message.AiMsg;
 import com.zincoid.nullbot.core.module.ai.tool.ToolRes;
-import com.zincoid.nullbot.core.module.file.FileService;
 import com.zincoid.nullbot.core.platform.persistence.enums.ChatType;
-import com.zincoid.nullbot.core.platform.persistence.po.File;
-import com.zincoid.nullbot.core.platform.util.MimeUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
-
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * 聊天操作：发送与撤回消息、禁言或解除禁言当前群成员，并把助手回复写入会话记忆。
@@ -27,62 +22,46 @@ public class ChatActions {
     private static final String SELF_NAME = "NullBot";
     private static final int MAX_MUTE_MINUTES = 30 * 24 * 60;
 
-    private final FileService fileService;
     private final WorkingMemory workingMemory;
 
     // ════ Send ════════════════════
 
     /**
-     * 构建并发送消息，可附带收藏文件与引用。
-     * <p>Builds and sends a message, optionally with collection files and a quote.</p>
+     * 发送工具构建的消息并返回工具调用结果。
+     * <p>Sends a tool-built message and returns the tool result.</p>
      *
      * @param turn      the turn data
-     * @param text      the message text, may be blank when files are present
-     * @param fileIds   the collection file ids of media to attach
-     * @param replyId   the platform message id to quote, nullable
+     * @param message   the outbound message
      * @param reasoning the reasoning content stored in memory, nullable
-     * @return the tool result
+     * @return the delivery result
      */
-    ToolRes send(ChatTurn turn, String text, List<Long> fileIds,
-                 String replyId, String reasoning) {
-        MsgContent.Builder builder = MsgContent.builder();
-        String cleaned = ChatText.clean(text);
-        List<String> media = new ArrayList<>();
-        if (!cleaned.isBlank())
-            builder.text(cleaned);
-        for (Long id : fileIds) {
-            File file = fileService.getById(id);
-            if (file == null) continue;
-            String kind = attach(builder, file);
-            if (kind == null) continue;
-            media.add(kind + ", file id=" + id);
+    ToolRes send(ChatTurn turn, MsgContent message, String reasoning) {
+        if (message == null || message.segments().stream().allMatch(
+                segment -> segment instanceof MsgSegment.Text(String s) && s.isBlank()))
+            return ToolRes.error("Missing message content");
+        try {
+            String messageId = deliver(turn, message, reasoning);
+            return ToolRes.success(messageId == null || messageId.isBlank()
+                    ? "Message sent"
+                    : "Message sent: id=" + messageId);
+        } catch (RuntimeException e) {
+            log.warn("Message delivery failed: chat={}, cause={}", turn.chatId(), e.getClass().getSimpleName());
+            return ToolRes.error("Failed to send message");
         }
-        if (cleaned.isBlank() && media.isEmpty())
-            return ToolRes.error("No valid media: " + fileIds);
-        if (replyId != null && !replyId.isBlank())
-            builder.reply(replyId);
-        MsgContent message = builder.build();
-        String content = annotate(cleaned, media);
-        String messageId = deliver(turn, message, content, reasoning);
-        return ToolRes.success(messageId == null || messageId.isBlank()
-                ? "Message sent"
-                : "Message sent: id=" + messageId);
     }
 
     // ════ Deliver ═════════════════
 
     /**
-     * 发送已构建的消息并写入会话记忆。
-     * <p>Sends a built message and stores it in the chat memory.</p>
+     * 发送消息并写入会话记忆，用简短说明代替媒体地址和原始数据。
+     * <p>Sends the message and stores it in chat memory with short notes in place of media URLs and raw data.</p>
      *
      * @param turn      the turn data
      * @param message   the outbound message
-     * @param content   the text stored in memory
      * @param reasoning the reasoning content stored in memory, nullable
      * @return the platform message id
      */
-    String deliver(ChatTurn turn, MsgContent message, String content,
-                   String reasoning) {
+    String deliver(ChatTurn turn, MsgContent message, String reasoning) {
         String messageId = turn.chatType() == ChatType.GROUP
                 ? turn.client().sendGroupMsg(turn.targetId(), message)
                 : turn.client().sendPrivateMsg(turn.targetId(), message);
@@ -90,8 +69,12 @@ public class ChatActions {
             log.warn("Missing message id after send: chat={}", turn.chatId());
             return messageId;
         }
-        workingMemory.save(turn.chatId(), messageId, turn.event().selfId(), SELF_NAME,
-                AiMsg.assistant(content).withReasoning(reasoning));
+        try {
+            workingMemory.save(turn.chatId(), messageId, turn.event().selfId(), SELF_NAME,
+                    AiMsg.assistant(memoryText(message)).withReasoning(reasoning));
+        } catch (RuntimeException e) {
+            log.warn("Cannot save sent message to memory: chat={}, message={}", turn.chatId(), messageId, e);
+        }
         return messageId;
     }
 
@@ -140,29 +123,20 @@ public class ChatActions {
 
     // ════ Helpers ═════════════════
 
-    private String attach(MsgContent.Builder builder, File file) {
-        String mime = mime(file);
-        if (mime == null) return null;
-        if (mime.startsWith("image/")) {
-            builder.image(fileService.uri(file));
-            return "image";
-        } else if (mime.startsWith("video/")) {
-            builder.video(fileService.uri(file));
-            return "video";
-        } else if (mime.startsWith("audio/")) {
-            builder.voice(fileService.uri(file));
-            return "voice";
-        } else return null;
-    }
-
-    private static String mime(File file) {
-        String mime = MimeUtils.mime(file.getStored());
-        return mime != null ? mime : MimeUtils.mime(file.getOriginal());
-    }
-
-    private static String annotate(String text, List<String> media) {
-        if (media.isEmpty()) return text;
-        String note = "(sent " + String.join("; ", media) + ")";
-        return text.isBlank() ? note : text + " " + note;
+    private static String memoryText(MsgContent message) {
+        StringBuilder text = new StringBuilder();
+        for (MsgSegment segment : message.segments()) {
+            switch (segment) {
+                case MsgSegment.Text s -> text.append(s.text());
+                case MsgSegment.Image _ -> text.append("(sent image)");
+                case MsgSegment.Video _ -> text.append("(sent video)");
+                case MsgSegment.Voice _ -> text.append("(sent voice)");
+                case MsgSegment.At s -> text.append('@').append(s.userId());
+                case MsgSegment.Reply s -> text.append("[Reply id=").append(s.messageId()).append(']');
+                case MsgSegment.Face s -> text.append("[Face id=").append(s.id()).append(']');
+                case MsgSegment.Raw _ -> text.append("[Unsupported]");
+            }
+        }
+        return text.toString();
     }
 }

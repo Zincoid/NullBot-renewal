@@ -2,6 +2,8 @@
 
 入门示例插件，演示指令、配置、图片渲染与 AI 工具。插件 ID `hello`。
 
+`HelloPlugin` 继承 `Plugin.apiVersion()` 的默认值 `"2.0"`。运行时可用 `version()` 查询插件自身版本，用 `apiVersion()` 查询最低宿主 API 要求。
+
 ## 指令
 
 `#Hello`（别名 `#你好`），群聊指令，权限 normal。
@@ -21,4 +23,4 @@
 
 ## AI 工具
 
-注册 `hello` 工具，参数 `text`，返回问候语。
+`HelloPlugin.tools()` 注册独立的 `hello` 工具，接受可选参数 `text`，向模型返回问候语。`#Hello` 指令由 `cmds()` 单独注册。

@@ -1,12 +1,10 @@
 package com.zincoid.nullbot.core.bot.cmd.builtin.system;
 
+import com.zincoid.nullbot.core.bot.BotCatalog;
 import com.zincoid.nullbot.core.bot.cmd.Cmd;
 import com.zincoid.nullbot.core.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.core.bot.cmd.CmdContext;
 import com.zincoid.nullbot.core.bot.cmd.CmdMapping;
-import com.zincoid.nullbot.core.bot.cmd.CmdRegistry;
-import com.zincoid.nullbot.core.bot.plugin.loader.PluginLoader;
-import com.zincoid.nullbot.core.bot.plugin.loader.PluginStatus;
 import com.zincoid.nullbot.spi.event.GroupMsgEvent;
 import com.zincoid.nullbot.spi.event.PrivateMsgEvent;
 import com.zincoid.nullbot.spi.model.MsgContent;
@@ -16,14 +14,10 @@ import com.zincoid.nullbot.core.platform.persistence.enums.Access;
 import com.zincoid.nullbot.core.platform.persistence.enums.Language;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * 帮助指令：列出内置指令、已加载插件，或指定插件的指令。
@@ -35,8 +29,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class HelpCmd implements Cmd {
 
-    private final ObjectProvider<CmdRegistry> registryProvider;
-    private final ObjectProvider<PluginLoader> pluginLoaderProvider;
+    private final BotCatalog catalog;
     private final RenderService renderService;
 
     // ════ Run ═════════════════════
@@ -52,37 +45,22 @@ public class HelpCmd implements Cmd {
     }
 
     private void handle(CmdContext ctx, CmdArgs args) {
-        CmdRegistry registry = registryProvider.getObject();
-        List<PluginStatus> plugins = pluginLoaderProvider.getObject().loaded();
-        if (args.hasOpt("plugin", "p")) {
-            String opt = args.getOpt("plugin", "p", "");
+        String opt = args.getOpt("plugin", "p", null);
+        if (opt != null) {
             String name = "true".equals(opt) ? args.next("") : opt;
             if (name.isBlank())
                 throw ctx.warn(Text.HELP_PLUGIN_MISSING);
-            PluginStatus plugin = plugins.stream()
-                    .filter(item -> item.id().equals(name))
-                    .findFirst()
+            List<String> names = catalog.pluginCommands(name)
                     .orElseThrow(() -> ctx.warn(Text.HELP_PLUGIN_NOT_FOUND, name));
-            List<String> names = plugin.cmds().stream()
-                    .map(registry::get)
-                    .filter(Objects::nonNull)
-                    .map(Cmd::name)
-                    .distinct()
-                    .sorted(String.CASE_INSENSITIVE_ORDER)
-                    .toList();
-            sendImage(ctx, "PLUGIN", plugin.id(), names, "", "", "");
-            log.info("Help sent: plugin={}, {} commands", plugin.id(), names.size());
+            sendImage(ctx, "PLUGIN", name, names, "", "", "");
+            log.info("Help sent: plugin={}, {} commands", name, names.size());
             return;
         }
-        Set<String> pluginNames = plugins.stream()
-                .flatMap(plugin -> plugin.cmds().stream())
-                .collect(Collectors.toSet());
-        List<String> builtins = registry.getNames().stream()
-                .filter(name -> !pluginNames.contains(name))
-                .toList();
+        List<String> builtins = catalog.builtinCommands();
+        List<String> plugins = catalog.pluginIds();
         String pluginIds = plugins.isEmpty()
                 ? Text.HELP_NONE.of(ctx.language())
-                : plugins.stream().map(PluginStatus::id).collect(Collectors.joining(", "));
+                : String.join(", ", plugins);
         String hint = Text.HELP_PLUGIN_HINT.of(ctx.language());
         sendImage(ctx, "HELP", "BUILT-IN COMMANDS", builtins, "PLUGINS", pluginIds, hint);
         log.info("Help sent: {} built-in commands, {} plugins", builtins.size(), plugins.size());
@@ -127,18 +105,5 @@ public class HelpCmd implements Cmd {
                 用法：Help [-p=插件名 | --plugin=插件名]
                 别名：帮助
                 权限：>=-1(restricted)""";
-    }
-
-    @Override
-    public String getAiHelp() {
-        return """
-                Help
-                Lists built-in commands and loaded plugins, or the commands of one loaded plugin.
-                Usage: Help [-p=<plugin> | --plugin=<plugin>]""";
-    }
-
-    @Override
-    public boolean isAiCallable() {
-        return true;
     }
 }

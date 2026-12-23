@@ -9,6 +9,7 @@ import com.zincoid.nullbot.core.module.message.MessageService;
 import com.zincoid.nullbot.core.platform.persistence.po.Attachment;
 import com.zincoid.nullbot.core.platform.persistence.po.Message;
 import com.zincoid.nullbot.core.platform.util.JsonUtils;
+import com.zincoid.nullbot.core.platform.util.UserLabels;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -20,7 +21,7 @@ import java.util.List;
  */
 @Component
 @RequiredArgsConstructor
-public class Read implements Tool {
+public class ReadTool implements Tool {
 
     private final MessageService messageService;
     private final AttachmentService attachmentService;
@@ -34,18 +35,16 @@ public class Read implements Tool {
     }
 
     @Override
-    public ToolRes run(ToolHost host, String args) {
-        Args _args = JsonUtils.parse(args, Args.class);
-        Message msg = messageService.getById(_args.id);
+    public ToolRes run(ToolHost host, String json) {
+        Args args = JsonUtils.parse(json, Args.class);
+        Message msg = messageService.getById(args.id);
         if (msg == null)
-            return ToolRes.error("Message not found: " + _args.id);
-        String name = msg.getNickname() == null
-                ? msg.getUserId() : msg.getNickname();
+            return ToolRes.error("Message not found: " + args.id);
         String content = msg.getContent() == null
                 ? "(No content)" : msg.getContent();
         StringBuilder text = new StringBuilder()
                 .append("[id=").append(msg.getId()).append("] ")
-                .append(name).append("(").append(msg.getUserId()).append("): ")
+                .append(UserLabels.of(msg.getNickname(), msg.getUserId())).append(": ")
                 .append(content);
         List<Long> attachments = attachmentService.listByMessageId(msg.getId()).stream()
                 .map(Attachment::getId)

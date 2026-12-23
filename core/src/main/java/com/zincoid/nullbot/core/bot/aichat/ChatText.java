@@ -6,9 +6,9 @@ import java.util.regex.Pattern;
  * 聊天文本整理：移除模型复读的内部媒体注释与代码块外的空行，保留单个换行。
  * <p>Chat text cleanup: removes internal media notes echoed by the model and blank lines outside fenced code blocks while keeping single line breaks.</p>
  */
-final class ChatText {
+public final class ChatText {
 
-    private static final Pattern SENT_FILE_PATTERN = Pattern.compile("\\(sent [^()]*file id=\\d+[^()]*\\)");
+    private static final Pattern SENT_FILE_PATTERN = Pattern.compile("\\(sent (?:image|video|voice|[^()]*file id=\\d+[^()]*)\\)");
 
     private ChatText() {
     }
@@ -20,7 +20,7 @@ final class ChatText {
      * @param text the raw text
      * @return the cleaned text
      */
-    static String clean(String text) {
+    public static String clean(String text) {
         if (text == null || text.isEmpty()) return "";
         StringBuilder out = new StringBuilder();
         boolean fenced = false;

@@ -15,7 +15,7 @@ import java.util.List;
  *
  * @param id            the plugin id
  * @param version       the plugin version
- * @param apiVersion    the plugin API version
+ * @param apiVersion    the minimum API version required by the plugin
  * @param jar           the source and private jar info
  * @param loader        the plugin classloader
  * @param plugin        the plugin instance
@@ -24,7 +24,7 @@ import java.util.List;
 record LoadedPlugin(
         String id,
         String version,
-        int apiVersion,
+        String apiVersion,
         PluginJar jar,
         URLClassLoader loader,
         Plugin plugin,

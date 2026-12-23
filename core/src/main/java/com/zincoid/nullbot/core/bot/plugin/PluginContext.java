@@ -130,8 +130,6 @@ public interface PluginContext {
     /**
      * 宿主 HTTP 服务。
      * <p>Host HTTP service.</p>
-     * <p>使用此能力需要插件 API 5。</p>
-     * <p>Using this capability requires plugin API 5.</p>
      *
      * @return the host HTTP service
      */

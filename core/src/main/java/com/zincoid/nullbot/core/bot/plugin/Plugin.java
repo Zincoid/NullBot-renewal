@@ -34,18 +34,13 @@ public interface Plugin {
     }
 
     /**
-     * 插件适配的宿主 API 版本，当前支持 1 至 6；提供 AI 工具时至少为 2，
-     * 使用图片渲染或插件模板时为 3，使用 PluginContext.properties() 时为 4，
-     * 使用 PluginContext.http() 时为 5，使用 BotClient 文件发送时为 6。
-     * <p>Host API version the plugin targets; 1 through 6 are supported.
-     * At least 2 is required for AI tools, 3 for image rendering or plugin templates,
-     * 4 for PluginContext.properties(), 5 for PluginContext.http(), and 6 for
-     * BotClient file sending.</p>
+     * 插件要求的最低宿主 API 版本。仅在使用高于 2.0 的接口时覆写。
+     * <p>Minimum host API version required by the plugin. Override only when using APIs added after 2.0.</p>
      *
-     * @return the API version
+     * @return the minimum required API version in {@code major.minor} format
      */
-    default int apiVersion() {
-        return 1;
+    default String apiVersion() {
+        return "2.0";
     }
 
     /**
@@ -63,10 +58,8 @@ public interface Plugin {
     /**
      * 插件提供的 AI 工具，在 {@link #start(PluginContext)} 之后调用。
      * <p>AI tools provided by the plugin, requested after {@link #start(PluginContext)}.</p>
-     * <p>工具名必须全局唯一，建议使用“插件 ID_工具名”的格式；提供工具时
-     * {@link #apiVersion()} 至少为 2。</p>
-     * <p>Tool names must be globally unique, preferably prefixed with the plugin id;
-     * {@link #apiVersion()} must be at least 2 when tools are provided.</p>
+     * <p>工具名必须全局唯一。</p>
+     * <p>Tool names must be globally unique.</p>
      *
      * @return the tools, may be empty
      */
@@ -75,8 +68,8 @@ public interface Plugin {
     }
 
     /**
-     * 插件启动，在获取和注册指令前调用。
-     * <p>Starts the plugin before its commands are requested and registered.</p>
+     * 宿主校验 API 版本后启动插件，随后获取并注册指令和工具。
+     * <p>Starts the plugin after API validation and before collecting and registering commands and tools.</p>
      *
      * @param context the host services exposed to the plugin
      */

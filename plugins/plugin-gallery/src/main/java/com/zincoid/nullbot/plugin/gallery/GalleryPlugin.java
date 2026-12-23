@@ -3,9 +3,11 @@ package com.zincoid.nullbot.plugin.gallery;
 import com.zincoid.nullbot.plugin.gallery.cmd.AnimeCmd;
 import com.zincoid.nullbot.plugin.gallery.cmd.ZincoidCmd;
 import com.zincoid.nullbot.plugin.gallery.service.GalleryResources;
+import com.zincoid.nullbot.plugin.gallery.tool.ZincoidTool;
 import com.zincoid.nullbot.core.bot.cmd.Cmd;
 import com.zincoid.nullbot.core.bot.plugin.Plugin;
 import com.zincoid.nullbot.core.bot.plugin.PluginContext;
+import com.zincoid.nullbot.core.module.ai.tool.Tool;
 import lombok.extern.slf4j.Slf4j;
 
 import java.io.IOException;
@@ -14,8 +16,8 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * 图库插件：提供二次元、Zincoid 等图库指令，共用插件数据目录。
- * <p>Gallery plugin: provides anime, Zincoid, and other gallery commands over a plugin data directory.</p>
+ * 图库插件，图库指令与发图工具共用插件数据目录。
+ * <p>Gallery commands and the image tool share the plugin data directory.</p>
  */
 @Slf4j
 public class GalleryPlugin implements Plugin {
@@ -30,6 +32,11 @@ public class GalleryPlugin implements Plugin {
     @Override
     public List<Cmd> cmds() {
         return List.of(new AnimeCmd(resources), new ZincoidCmd(resources));
+    }
+
+    @Override
+    public List<Tool> tools() {
+        return List.of(new ZincoidTool(resources));
     }
 
     @Override

@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  * <p>Message recall tool: recalls a message in the current chat by message id.</p>
  */
 @Component
-public class Recall implements Tool {
+public class RecallTool implements Tool {
 
     @Override
     public ToolDefinition definition() {
@@ -24,11 +24,11 @@ public class Recall implements Tool {
     }
 
     @Override
-    public ToolRes run(ToolHost host, String args) {
-        Args _args = JsonUtils.parse(args, Args.class);
-        if (_args.id == null || _args.id.isBlank())
+    public ToolRes run(ToolHost host, String json) {
+        Args args = JsonUtils.parse(json, Args.class);
+        if (args.id == null || args.id.isBlank())
             return ToolRes.error("Missing message id");
-        return host.recall(_args.id);
+        return host.recall(args.id);
     }
 
     private record Args(String id) {

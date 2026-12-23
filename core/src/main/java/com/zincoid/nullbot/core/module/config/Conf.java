@@ -20,8 +20,7 @@ public enum Conf {
     AI_CHAT_MAX_TOOL_CALLS("ai_chat_max_tool_calls", "5", "Max tool call rounds per AI chat request"),
     AI_COMPACT_OUTPUT_MAX_TOKENS("ai_compact_output_max_tokens", "2048", "Max output tokens for episodic compaction"),
     AI_COMPACT_INPUT_MAX_LENGTH("ai_compact_input_max_length", "4096", "Max new-message characters for one episodic compaction"),
-    AI_DEFAULT_PROMPT("ai_default_prompt", "You are a helpful assistant.", "Default chat system prompt"),
-    AI_CMD_ACCESS_CHECK("ai_cmd_access_check", "false", "Check access for AI-invoked commands");
+    AI_DEFAULT_PROMPT("ai_default_prompt", "You are a helpful assistant.", "Default chat system prompt");
 
     private final String key;
     private final String defaultValue;
@@ -45,9 +44,6 @@ public enum Conf {
             case DEFAULT_LANGUAGE -> {
                 return requireEnum(value, "zh", "en");
             }
-            case AI_CMD_ACCESS_CHECK -> {
-                return Boolean.toString(parseBoolean(value));
-            }
             case AI_CHAT_MAX_TOOL_CALLS -> requireAtLeast(parseInt(value), 0);
             case MESSAGE_HISTORY_MAX_LENGTH,
                  AI_CHAT_MAX_TOKENS,
@@ -63,12 +59,6 @@ public enum Conf {
         } catch (NumberFormatException e) {
             throw BotException.invalid(key + " must be an integer", e);
         }
-    }
-
-    boolean parseBoolean(String value) {
-        if ("true".equalsIgnoreCase(value)) return true;
-        if ("false".equalsIgnoreCase(value)) return false;
-        throw BotException.invalid(key + " must be true or false");
     }
 
     private String requireEnum(String value, String... allowed) {

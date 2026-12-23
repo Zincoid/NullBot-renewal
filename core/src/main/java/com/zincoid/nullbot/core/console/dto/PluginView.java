@@ -11,7 +11,7 @@ import java.util.List;
  * @param jar        the plugin jar filename
  * @param id         the plugin id from the loaded instance or persisted mapping, null when unknown
  * @param version    the plugin version, null when not loaded
- * @param apiVersion the plugin API version, null when not loaded
+ * @param apiVersion the minimum API version required by the plugin, null when not loaded
  * @param cmds       the canonical command names
  * @param tools      the registered AI tool names
  * @param state      the load state
@@ -21,7 +21,7 @@ public record PluginView(
         String jar,
         String id,
         String version,
-        Integer apiVersion,
+        String apiVersion,
         List<String> cmds,
         List<String> tools,
         String state,

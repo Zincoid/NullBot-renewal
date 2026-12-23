@@ -28,11 +28,12 @@
 
 ## 快速开始
 
-需要 JDK 25。
+需要 JDK 25。在仓库根目录构建，以下示例从 `workspace/` 启动，以便直接加载打包时复制到 `workspace/plugins/` 的插件。已有部署请保留原工作目录，数据库等相对路径会随工作目录变化。
 
 ```bash
 ./mvnw package
-java -jar launcher/target/launcher-shiro.jar
+cd workspace
+java -jar ../launcher/target/shiro-launcher.jar
 ```
 
 默认使用 SQLite（首次启动自动建表），HTTP 端口随机；启动日志会打印控制台地址与访问令牌：
@@ -41,18 +42,18 @@ java -jar launcher/target/launcher-shiro.jar
 Console UI: http://localhost:<port>/console/ui?token=<token>
 ```
 
-按适配器切换构建 profile：
+在仓库根目录选择构建 profile，启动器生成在 `launcher/target/`。
 
 | 适配器 | 构建 | 产物 |
 | --- | --- | --- |
-| Shiro（默认） | `./mvnw package` | `launcher-shiro.jar` |
-| stdin | `./mvnw -P adapter-stdin package` | `launcher-stdin.jar` |
-| QQ 官方 | `./mvnw -P adapter-qq package` | `launcher-qq.jar` |
+| Shiro（默认） | `./mvnw package` | `shiro-launcher.jar` |
+| stdin | `./mvnw -P adapter-stdin package` | `stdin-launcher.jar` |
+| QQ 官方 | `./mvnw -P adapter-qq package` | `qq-launcher.jar` |
 
-QQ 官方机器人需要先在 [QQ 开放平台](https://bot.q.qq.com/) 创建机器人并取得 AppID/AppSecret：
+QQ 官方机器人需要先在 [QQ 开放平台](https://bot.q.qq.com/) 创建机器人并取得 AppID/AppSecret。构建完成后在 `workspace/` 中启动。
 
 ```bash
-java -jar launcher/target/launcher-qq.jar \
+java -jar ../launcher/target/qq-launcher.jar \
   --nullbot.qq.app-id=<AppID> \
   --nullbot.qq.app-secret=<AppSecret>
 ```
@@ -116,7 +117,7 @@ QQ 官方机器人统一以主动消息发送（不携带 `msg_id`），不会�
 
 控制台“角色”页可分别开关群和用户的“指令 / AI 对话”权限：
 
-- 群默认开启指令与 AI，用户私聊默认关闭，两者互不影响；关闭群指令后普通指令、关键词指令和 AI `call` 都不会执行，关闭群 AI 后 @、戳一戳和自动聊天都不会触发；
+- 群默认开启指令与 AI，用户私聊默认关闭。关闭群指令会停用普通指令和关键词指令。关闭群 AI 会停用 @、戳一戳和自动聊天触发的 AI 对话。
 - 群指令关闭后包括 `#Setting` 在内的群内指令都会停止，只能在控制台重新开启；
 - `BANNED` 用户的所有事件会在事件入口直接丢弃；`RESTRICTED` 用户在 AI 开关开启时可以对话。
 
@@ -152,7 +153,11 @@ QQ 官方机器人统一以主动消息发送（不携带 `msg_id`），不会�
 
 群聊 @机器人、私聊消息、戳一戳（适配器支持时）和自动聊天可以触发 AI 对话；群聊 @ 时优先匹配指令，未命中指令才进入 AI。AI 不经过指令链，群 AI 使用群功能限速，私聊 AI 暂不限速。指向机器人的戳一戳会写入会话历史（即使 AI 关闭或触发被限速），可用 `#History` 查看。
 
-AI 可通过 `read` 获取聊天附件的 id，并用 `view` 的 `attachment` 参数查看；`send` 与 `view` 的 `file` 用于收藏文件，`search` 不包含聊天附件。内置工具还包括 `call`、`memory`、`web`、`mute` 与 `recall`；`send` 可在一次触发内多次发送，并用 `last` 标记最终消息。
+AI 可通过 `read` 获取聊天附件的 id，并用 `view` 的 `attachment` 参数查看。`send` 与 `view` 的 `file` 用于收藏文件，`search` 不包含聊天附件。内置工具还包括 `help`、`memory`、`web`、`mute` 与 `recall`。`send` 可在一次触发内多次发送，并用 `last` 标记最终消息。
+
+AI 只能调用已注册的工具。`help` 向模型返回内置指令和当前已加载的插件列表，传入 `plugin` 可查询指定插件的指令，传入 `command` 可查询指令的帮助详情（内置指令与插件指令均可，按当前会话语言返回）。手动发送 `#Help` 仍会收到帮助卡片。
+
+**指令权限和禁用规则只作用于指令。** 启用 AI 工具并加载图库插件后，普通用户也可能通过 AI 触发 `zincoid` 向当前会话发图，即使 `#Zincoid` 已禁用。手动使用 `#Zincoid` 仍需管理员权限。工具调用沿用 AI 入口的限速和用量统计，不消耗指令限额，也不计入指令排行。
 
 AI 的记忆分三层：
 
@@ -168,7 +173,9 @@ AI 调用与输入 / 输出词元按日记录在 `ai_usage`，控制台“概览
 
 ## 插件
 
-插件实现 `com.zincoid.nullbot.core.bot.plugin.Plugin`，一个 JAR 提供一个实现，并在 `META-INF/services/com.zincoid.nullbot.core.bot.plugin.Plugin` 中注册；可注册指令、AI 工具与图片渲染，支持 JAR 热插拔、独立数据目录和运行时启停。插件 API 当前支持 `1`–`6`，各版本能力与兼容要求见 [PLUGIN.md](PLUGIN.md)。
+插件实现 `com.zincoid.nullbot.core.bot.plugin.Plugin`，每个 JAR 在 `META-INF/services/com.zincoid.nullbot.core.bot.plugin.Plugin` 中注册一个入口。通过 `cmds()` 提供用户指令，通过 `tools()` 提供模型可调用的工具。
+
+当前开发分支使用 **Plugin API 2.0**。`Plugin.apiVersion()` 默认返回 `"2.0"`，表示插件要求的最低 API 版本。`Plugin.version()` 返回插件自身版本。旧版插件需按[迁移说明](PLUGIN.md#迁移旧插件)适配并重新打包。
 
 - 开发指南：[PLUGIN.md](PLUGIN.md)
 - 入门示例：[`plugins/plugin-hello`](plugins/plugin-hello)

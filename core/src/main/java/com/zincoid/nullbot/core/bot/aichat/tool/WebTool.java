@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
  */
 @Slf4j
 @Component
-public class Web implements Tool {
+public class WebTool implements Tool {
 
     private static final int MAX_BODY_LENGTH = 8192;
     private static final int MAX_BODY_BYTES = 1024 * 1024;
@@ -60,15 +60,15 @@ public class Web implements Tool {
     }
 
     @Override
-    public ToolRes run(ToolHost host, String args) {
-        Args _args = JsonUtils.parse(args, Args.class);
-        if (_args.url == null || _args.url.isBlank())
+    public ToolRes run(ToolHost host, String json) {
+        Args args = JsonUtils.parse(json, Args.class);
+        if (args.url == null || args.url.isBlank())
             return ToolRes.error("URL must not be empty");
-        if (!_args.url.startsWith("http://") && !_args.url.startsWith("https://"))
+        if (!args.url.startsWith("http://") && !args.url.startsWith("https://"))
             return ToolRes.error("Unsupported URL scheme, only http/https is allowed");
         try {
-            String text = extractText(fetchPage(_args.url));
-            return ToolRes.success("Page content (%s):\n%s".formatted(_args.url, text));
+            String text = extractText(fetchPage(args.url));
+            return ToolRes.success("Page content (%s):\n%s".formatted(args.url, text));
         } catch (Exception e) {
             log.warn("Web fetch failed: {}", e.getMessage());
             return ToolRes.error("Failed to fetch webpage: " + e.getMessage());
@@ -105,26 +105,21 @@ public class Web implements Tool {
                 Thread.currentThread().interrupt();
                 throw e;
             }
-            int status = response.statusCode();
-            if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
-                String location = response.headers().firstValue("Location").orElse(null);
-                response.body().close();
-                if (location == null || location.isBlank())
-                    throw BotException.external("Redirect without Location");
-                uri = uri.resolve(location);
-                continue;
-            }
-            String contentType = response.headers().firstValue("Content-Type").orElse("");
-            if (status != 200) {
-                response.body().close();
-                throw BotException.external("HTTP %d".formatted(status));
-            }
-            String type = contentType.toLowerCase(Locale.ROOT);
-            if (!type.contains("text/html") && !type.contains("text/plain")) {
-                response.body().close();
-                throw BotException.external("Unsupported Content-Type: %s, only HTML/text pages are supported".formatted(contentType));
-            }
             try (InputStream body = response.body()) {
+                int status = response.statusCode();
+                if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
+                    String location = response.headers().firstValue("Location").orElse(null);
+                    if (location == null || location.isBlank())
+                        throw BotException.external("Redirect without Location");
+                    uri = uri.resolve(location);
+                    continue;
+                }
+                if (status != 200)
+                    throw BotException.external("HTTP %d".formatted(status));
+                String contentType = response.headers().firstValue("Content-Type").orElse("");
+                String type = contentType.toLowerCase(Locale.ROOT);
+                if (!type.contains("text/html") && !type.contains("text/plain"))
+                    throw BotException.external("Unsupported Content-Type: %s, only HTML/text pages are supported".formatted(contentType));
                 return new String(body.readNBytes(MAX_BODY_BYTES), charset(contentType));
             }
         }

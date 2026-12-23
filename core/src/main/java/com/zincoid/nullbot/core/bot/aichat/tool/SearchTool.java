@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
  */
 @Component
 @RequiredArgsConstructor
-public class Search implements Tool {
+public class SearchTool implements Tool {
 
     private static final int DEFAULT_LIMIT = 128;
     private static final int MAX_LIMIT = 256;
@@ -44,12 +44,12 @@ public class Search implements Tool {
     }
 
     @Override
-    public ToolRes run(ToolHost host, String args) {
-        Args _args = JsonUtils.parse(args, Args.class);
-        BizType type = BizType.fromLabel(_args.type);
-        if (type == null) return ToolRes.error("Unknown type: " + _args.type);
-        int limit = _args.limit == null ? DEFAULT_LIMIT : Math.clamp(_args.limit, 1, MAX_LIMIT);
-        List<File> files = fileService.search(type, _args.keyword, limit);
+    public ToolRes run(ToolHost host, String json) {
+        Args args = JsonUtils.parse(json, Args.class);
+        BizType type = BizType.fromLabel(args.type);
+        if (type == null) return ToolRes.error("Unknown type: " + args.type);
+        int limit = args.limit == null ? DEFAULT_LIMIT : Math.clamp(args.limit, 1, MAX_LIMIT);
+        List<File> files = fileService.search(type, args.keyword, limit);
         if (files.isEmpty()) return ToolRes.success("No files found");
         StringBuilder text = new StringBuilder("Files: ");
         for (File file : files) {

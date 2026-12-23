@@ -24,18 +24,14 @@ record PluginContributions(List<Cmd> cmds, List<Tool> tools) {
     }
 
     /**
-     * 收集插件贡献，并校验工具所需的 API 版本。
-     * <p>Collects plugin contributions and validates the API version required by tools.</p>
+     * 收集插件提供的指令和工具。
+     * <p>Collects commands and tools provided by the plugin.</p>
      *
-     * @param plugin     the plugin instance
-     * @param apiVersion the plugin API version
+     * @param plugin the plugin instance
      * @return the contributions
      */
-    static PluginContributions collect(Plugin plugin, int apiVersion) {
-        PluginContributions contributions = new PluginContributions(plugin.cmds(), plugin.tools());
-        if (apiVersion < 2 && !contributions.tools().isEmpty())
-            throw BotException.invalid("Plugins providing tools must declare apiVersion 2: " + plugin.id());
-        return contributions;
+    static PluginContributions collect(Plugin plugin) {
+        return new PluginContributions(plugin.cmds(), plugin.tools());
     }
 
     /**

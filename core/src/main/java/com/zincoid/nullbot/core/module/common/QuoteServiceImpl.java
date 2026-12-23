@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
 public class QuoteServiceImpl extends ServiceImpl<QuoteMapper, Quote> implements QuoteService {
 
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
-    private static final Pattern PATTERN = Pattern.compile(
+    private static final Pattern FORMATTED_PATTERN = Pattern.compile(
             "^\\[\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}]\\[No\\.\\d+][\\s\\S]*");
 
     // ════ Add ═════════════════════
@@ -89,7 +89,7 @@ public class QuoteServiceImpl extends ServiceImpl<QuoteMapper, Quote> implements
 
     @Override
     public boolean isFormatted(String text) {
-        return PATTERN.matcher(text).matches();
+        return FORMATTED_PATTERN.matcher(text).matches();
     }
 
     // ════ Page ════════════════════

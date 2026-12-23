@@ -2,9 +2,8 @@ package com.zincoid.nullbot.core.bot.aichat;
 
 import com.zincoid.nullbot.core.module.ai.tool.ToolHost;
 import com.zincoid.nullbot.core.module.ai.tool.ToolRes;
+import com.zincoid.nullbot.spi.model.MsgContent;
 import lombok.RequiredArgsConstructor;
-
-import java.util.List;
 
 /**
  * 聊天工具宿主：把单轮数据与宿主能力适配为插件工具接口。
@@ -15,7 +14,6 @@ final class ChatToolHost implements ToolHost {
 
     private final ChatTurn turn;
     private final ChatActions actions;
-    private final ChatCmds cmds;
 
     private boolean finalSent;
     private String reasoning;
@@ -38,8 +36,8 @@ final class ChatToolHost implements ToolHost {
     }
 
     @Override
-    public ToolRes send(String text, List<Long> fileIds, String replyId, boolean last) {
-        ToolRes res = actions.send(turn, text, fileIds, replyId, reasoning);
+    public ToolRes send(MsgContent content, boolean last) {
+        ToolRes res = actions.send(turn, content, reasoning);
         if (last && !res.error()) finalSent = true;
         return res;
     }
@@ -52,10 +50,5 @@ final class ChatToolHost implements ToolHost {
     @Override
     public ToolRes recall(String messageId) {
         return actions.recall(turn, messageId);
-    }
-
-    @Override
-    public ToolRes cmd(String name, List<String> params) {
-        return cmds.cmd(turn, name, params);
     }
 }

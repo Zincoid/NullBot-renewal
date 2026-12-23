@@ -19,8 +19,8 @@ public interface Tool {
      * <p>Runs the tool.</p>
      *
      * @param host the tool host
-     * @param args the raw JSON arguments
+     * @param json the raw JSON arguments
      * @return the tool result
      */
-    ToolRes run(ToolHost host, String args);
+    ToolRes run(ToolHost host, String json);
 }

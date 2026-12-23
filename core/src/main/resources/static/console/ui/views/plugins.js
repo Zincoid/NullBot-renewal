@@ -46,7 +46,7 @@ function renderPlugins() {
             : '<span class="muted">-</span>';
         const api = plugin.apiVersion == null
             ? ''
-            : ` <span class="muted">api ${escapeHtml(plugin.apiVersion)}</span>`;
+            : ` <span class="muted">API ${escapeHtml(plugin.apiVersion)}</span>`;
         const version = `<div class="plugin-version">${versionText}${api}</div>`;
         const cmds = plugin.cmds && plugin.cmds.length
             ? `<div class="plugin-cmds">${plugin.cmds

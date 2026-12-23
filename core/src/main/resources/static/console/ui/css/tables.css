@@ -471,7 +471,11 @@ button.quote-copy svg {
 }
 
 .plugin-version {
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+}
+
+.plugin-version .muted {
+    display: inline-block;
 }
 
 .plugin-cmds,

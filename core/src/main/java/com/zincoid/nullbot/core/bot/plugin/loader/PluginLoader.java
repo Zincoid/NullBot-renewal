@@ -40,6 +40,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -52,18 +53,10 @@ import java.util.stream.Stream;
 @Component
 public class PluginLoader {
 
-    /**
-     * 当前插件 API 版本，支持 1 至 6；2 增加 AI 工具，3 增加图片渲染与插件模板，
-     * 4 增加 PluginContext.properties()，5 增加 PluginContext.http()，
-     * 6 增加 BotClient 群/私聊文件发送。
-     * <p>Current plugin API version, supporting 1 through 6; version 2 adds AI tools,
-     * version 3 adds image rendering and plugin templates, version 4 adds
-     * PluginContext.properties(), version 5 adds PluginContext.http(), and version 6
-     * adds BotClient group/private file sending.</p>
-     */
-    private static final int API_VERSION = 6;
-    private static final int MIN_API_VERSION = 1;
-    private static final Pattern PLUGIN_ID = Pattern.compile("[A-Za-z0-9_-]{1,64}");
+    private static final int API_MAJOR = 2;
+    private static final int API_MINOR = 0;
+    private static final Pattern API_VERSION_PATTERN = Pattern.compile("(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)");
+    private static final Pattern PLUGIN_ID_PATTERN = Pattern.compile("[A-Za-z0-9_-]{1,64}");
     private static final String HOST_PACKAGE = "com/zincoid/nullbot/";
     private static final String PLUGIN_PACKAGE = "com/zincoid/nullbot/plugin/";
     private static final String TEMP_PREFIX = ".plugin-";
@@ -392,7 +385,7 @@ public class PluginLoader {
             state.setId(opened.jar().name(), opened.id());
             extractDefaultConfig(opened, dataDir);
             opened.start(contexts.create(dataDir, opened.loader(), opened.jar().copy()));
-            PluginContributions contributions = PluginContributions.collect(opened.plugin(), opened.apiVersion());
+            PluginContributions contributions = PluginContributions.collect(opened.plugin());
             LoadedPlugin item = new LoadedPlugin(opened.id(), opened.version(), opened.apiVersion(),
                     opened.jar(), opened.loader(), opened.plugin(), contributions);
             contributions.register(cmdRegistry, toolRegistry);
@@ -434,14 +427,14 @@ public class PluginLoader {
                 throw BotException.invalid("Multiple plugin providers in one jar");
             Plugin plugin = providers.getFirst();
             String id = plugin.id();
-            if (id == null || !PLUGIN_ID.matcher(id).matches())
+            if (id == null || !PLUGIN_ID_PATTERN.matcher(id).matches())
                 throw BotException.invalid("Invalid plugin id: " + id);
             if (loaded.stream().anyMatch(item -> item.id().equals(id)))
                 throw BotException.conflict("Duplicate plugin id: " + id);
-            int apiVersion = plugin.apiVersion();
-            if (apiVersion < MIN_API_VERSION || apiVersion > API_VERSION)
-                throw BotException.invalid("Unsupported apiVersion: " + apiVersion
-                        + ", expected " + MIN_API_VERSION + "-" + API_VERSION);
+            String apiVersion = plugin.apiVersion();
+            if (!supportsApi(apiVersion))
+                throw BotException.invalid("Unsupported apiVersion for " + jar.getFileName()
+                        + ": '" + apiVersion + "', host API " + API_MAJOR + "." + API_MINOR);
             PluginJar jarInfo = new PluginJar(jar.getFileName().toString(), copy, modified, size);
             return new OpenedPlugin(id, plugin.version(), apiVersion, jarInfo, loader, plugin);
         } catch (Exception | LinkageError | ServiceConfigurationError e) {
@@ -449,6 +442,19 @@ public class PluginLoader {
             deleteQuietly(copy);
             if (e instanceof BotException botException) throw botException;
             throw BotException.internal("Plugin load failed: " + message(e), e);
+        }
+    }
+
+    private static boolean supportsApi(String version) {
+        if (version == null) return false;
+        Matcher matcher = API_VERSION_PATTERN.matcher(version);
+        if (!matcher.matches()) return false;
+        try {
+            int major = Integer.parseInt(matcher.group(1));
+            int minor = Integer.parseInt(matcher.group(2));
+            return major == API_MAJOR && minor <= API_MINOR;
+        } catch (NumberFormatException e) {
+            return false;
         }
     }
 
@@ -461,7 +467,7 @@ public class PluginLoader {
 
         private final String id;
         private final String version;
-        private final int apiVersion;
+        private final String apiVersion;
         private final PluginJar jar;
         private final URLClassLoader loader;
         private final Plugin plugin;
@@ -475,7 +481,7 @@ public class PluginLoader {
             return version;
         }
 
-        int apiVersion() {
+        String apiVersion() {
             return apiVersion;
         }
 

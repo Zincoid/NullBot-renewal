@@ -1,7 +1,7 @@
 package com.zincoid.nullbot.core.module.ai.tool;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import lombok.RequiredArgsConstructor;
 
@@ -23,8 +23,6 @@ public record ToolDefinition(String name, String description, ObjectNode paramet
 
     private record ParamSpec(String name, String type, String description, Set<String> enumValues) {
     }
-
-    private static final ObjectMapper MAPPER = new ObjectMapper();
 
     public static Builder builder(String name, String description) {
         return new Builder(name, description);
@@ -85,25 +83,21 @@ public record ToolDefinition(String name, String description, ObjectNode paramet
          * @return the tool definition
          */
         public ToolDefinition build() {
-            ObjectNode root = MAPPER.createObjectNode();
+            ObjectNode root = JsonNodeFactory.instance.objectNode();
             root.put("type", "object");
-            ObjectNode props = MAPPER.createObjectNode();
+            ObjectNode props = root.putObject("properties");
             for (ParamSpec spec : params) {
-                ObjectNode prop = MAPPER.createObjectNode();
+                ObjectNode prop = props.putObject(spec.name);
                 prop.put("type", spec.type);
                 prop.put("description", spec.description);
                 if (spec.enumValues != null) {
-                    ArrayNode arr = MAPPER.createArrayNode();
+                    ArrayNode arr = prop.putArray("enum");
                     spec.enumValues.forEach(arr::add);
-                    prop.set("enum", arr);
                 }
-                props.set(spec.name, prop);
             }
-            root.set("properties", props);
             if (!required.isEmpty()) {
-                ArrayNode requiredArr = MAPPER.createArrayNode();
+                ArrayNode requiredArr = root.putArray("required");
                 required.forEach(requiredArr::add);
-                root.set("required", requiredArr);
             }
             return new ToolDefinition(name, description, root);
         }

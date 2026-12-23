@@ -20,13 +20,13 @@ public class HelloTool implements Tool {
     }
 
     @Override
-    public ToolRes run(ToolHost host, String args) {
-        Args _args = args == null || args.isBlank()
+    public ToolRes run(ToolHost host, String json) {
+        Args args = json == null || json.isBlank()
                 ? new Args(null)
-                : JsonUtils.parse(args, Args.class);
-        String text = _args.text == null || _args.text.isBlank()
+                : JsonUtils.parse(json, Args.class);
+        String text = args.text == null || args.text.isBlank()
                 ? "Hello from the hello plugin."
-                : "Hello, " + _args.text + "!";
+                : "Hello, " + args.text + "!";
         return ToolRes.success(text);
     }
 

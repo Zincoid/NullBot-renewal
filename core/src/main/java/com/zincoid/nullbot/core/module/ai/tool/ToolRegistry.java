@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
 @Component
 public class ToolRegistry {
 
-    private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_-]{1,64}");
+    private static final Pattern NAME_PATTERN = Pattern.compile("[A-Za-z0-9_-]{1,64}");
 
     @Getter
     private volatile List<ToolDefinition> definitions = List.of();
@@ -66,7 +66,7 @@ public class ToolRegistry {
             ToolDefinition definition = tool.definition();
             if (definition == null) return false;
             String name = definition.name();
-            if (name == null || !NAME.matcher(name).matches()) {
+            if (name == null || !NAME_PATTERN.matcher(name).matches()) {
                 log.warn("Invalid tool name: {} ({})", name, tool.getClass().getSimpleName());
                 return false;
             }

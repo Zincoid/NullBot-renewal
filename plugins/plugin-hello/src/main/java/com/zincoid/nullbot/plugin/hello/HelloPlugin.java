@@ -23,11 +23,6 @@ public class HelloPlugin implements Plugin {
     }
 
     @Override
-    public int apiVersion() {
-        return 4;
-    }
-
-    @Override
     public List<Cmd> cmds() {
         return List.of(new HelloCmd(context, id(), version()));
     }

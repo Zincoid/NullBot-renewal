@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
  */
 public final class QqMapper {
 
-    private static final Pattern MENTION = Pattern.compile("<@!?([^>]+)>");
+    private static final Pattern MENTION_PATTERN = Pattern.compile("<@!?([^>]+)>");
     private static final int PARALLEL_MESSAGE_TYPE = 101;
     private static final int CHAT_RECORD_MESSAGE_TYPE = 102;
     private static final int MAX_ELEMENT_DEPTH = 4;
@@ -132,7 +132,7 @@ public final class QqMapper {
                                       Set<String> botIds, String selfId) {
         List<MsgSegment> segments = new ArrayList<>();
         if (text != null && !text.isEmpty()) {
-            Matcher matcher = MENTION.matcher(text);
+            Matcher matcher = MENTION_PATTERN.matcher(text);
             int last = 0;
             while (matcher.find()) {
                 addText(segments, text.substring(last, matcher.start()));

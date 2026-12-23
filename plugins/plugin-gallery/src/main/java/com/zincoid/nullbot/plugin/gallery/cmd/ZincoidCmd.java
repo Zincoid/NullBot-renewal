@@ -24,11 +24,6 @@ public class ZincoidCmd extends GalleryCmd {
     }
 
     @Override
-    public boolean isAiCallable() {
-        return true;
-    }
-
-    @Override
     public String getHelp(Language language) {
         return language == Language.EN ? """
                 Zincoid
@@ -39,13 +34,5 @@ public class ZincoidCmd extends GalleryCmd {
                 随机发送一张 Zincoid 女装照片。
                 用法：Zincoid/zn/锌
                 权限：>=2(admin)""";
-    }
-
-    @Override
-    public String getAiHelp() {
-        return """
-                Zincoid
-                Sends a random Zincoid's crossdress photo.
-                Usage: Zincoid""";
     }
 }

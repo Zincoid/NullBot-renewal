@@ -25,7 +25,7 @@ final class PluginStateStore {
 
     private static final String FILE_NAME = "disabled.txt";
     private static final String IDS_FILE = "plugin-ids.txt";
-    private static final Pattern PLUGIN_ID = Pattern.compile("[A-Za-z0-9_-]{1,64}");
+    private static final Pattern PLUGIN_ID_PATTERN = Pattern.compile("[A-Za-z0-9_-]{1,64}");
 
     private final Path dir;
     private final Set<String> disabled = new HashSet<>();
@@ -78,7 +78,7 @@ final class PluginStateStore {
                 if (split <= 0) continue;
                 String jar = value.substring(0, split).trim();
                 String id = value.substring(split + 1).trim();
-                if (PluginJarName.isValid(jar) && PLUGIN_ID.matcher(id).matches())
+                if (PluginJarName.isValid(jar) && PLUGIN_ID_PATTERN.matcher(id).matches())
                     ids.put(jar, id);
             }
         } catch (IOException e) {
@@ -121,7 +121,7 @@ final class PluginStateStore {
         load();
         if (pluginId == null
                 || !PluginJarName.isValid(jarName)
-                || !PLUGIN_ID.matcher(pluginId).matches()
+                || !PLUGIN_ID_PATTERN.matcher(pluginId).matches()
                 || pluginId.equals(ids.get(jarName))) return;
         Map<String, String> next = new HashMap<>(ids);
         next.put(jarName, pluginId);

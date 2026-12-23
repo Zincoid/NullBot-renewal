@@ -48,7 +48,6 @@ public class ChatPipeline {
     private final AiUsageService aiUsageService;
     private final ChatGuard chatGuard;
     private final ChatActions chatActions;
-    private final ChatCmds chatCmds;
 
     // ════ Chat ════════════════════
 
@@ -87,7 +86,7 @@ public class ChatPipeline {
                 configService.getString(Conf.AI_DEFAULT_PROMPT));
         List<ContextPacket> imageContext = ChatImages.context(
                 turn.client(), turn.event());
-        ToolHost host = new ChatToolHost(turn, chatActions, chatCmds);
+        ToolHost host = new ChatToolHost(turn, chatActions);
         ReentrantLock lock = getLock(turn.chatId());
         lock.lock();
         try {
@@ -100,7 +99,8 @@ public class ChatPipeline {
             recordUsage(turn, res.usage());
             if (res.finalSent()) return true;
             String cleaned = ChatText.clean(res.content());
-            chatActions.deliver(turn, MsgContent.of(cleaned), cleaned, res.reasoning());
+            if (!cleaned.isBlank())
+                chatActions.deliver(turn, MsgContent.of(cleaned), res.reasoning());
         } finally {
             lock.unlock();
         }

@@ -39,11 +39,6 @@ public class ConfigServiceImpl extends ServiceImpl<ConfigMapper, Config> impleme
         return conf.parseInt(getString(conf));
     }
 
-    @Override
-    public boolean getBool(Conf conf) {
-        return conf.parseBoolean(getString(conf));
-    }
-
     // ════ Update ══════════════════
 
     @Override

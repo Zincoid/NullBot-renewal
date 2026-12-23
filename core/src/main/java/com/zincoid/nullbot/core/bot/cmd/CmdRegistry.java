@@ -2,6 +2,7 @@ package com.zincoid.nullbot.core.bot.cmd;
 
 import com.zincoid.nullbot.core.platform.configuration.CmdProperties;
 import com.zincoid.nullbot.core.platform.exception.BotException;
+import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -13,9 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.stream.Collectors;
 
 /**
  * 按指令名索引 {@link Cmd} 的注册表。
@@ -25,6 +24,8 @@ import java.util.stream.Collectors;
 @Component
 public class CmdRegistry {
 
+    @Getter
+    private final List<String> builtinNames;
     private final Map<String, Cmd> cmdMap = new ConcurrentHashMap<>();
     private final CmdProperties cmdProperties;
 
@@ -32,6 +33,7 @@ public class CmdRegistry {
         this.cmdProperties = cmdProperties;
         if (!register(cmds))
             throw BotException.internal("Built-in command registration failed");
+        this.builtinNames = getNames();
         log.info("Built-in commands registered: {}", cmdMap.size());
     }
 
@@ -46,20 +48,6 @@ public class CmdRegistry {
      */
     public Cmd get(String name) {
         return name == null ? null : cmdMap.get(key(name));
-    }
-
-    /**
-     * 返回允许 AI 调用的指令名集合，使用每个指令的首个名称。
-     * <p>Returns the names of AI-callable commands, using the first name of each command.</p>
-     *
-     * @return the sorted AI-callable command names
-     */
-    public Set<String> getAiCallableNames() {
-        return cmdMap.values().stream()
-                .distinct()
-                .filter(Cmd::isAiCallable)
-                .map(Cmd::name)
-                .collect(Collectors.toCollection(TreeSet::new));
     }
 
     /**

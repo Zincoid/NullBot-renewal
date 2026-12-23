@@ -76,7 +76,7 @@ com.zincoid.nullbot.plugin.demo.DemoPlugin
 
 ## 入口与生命周期
 
-插件入口负责创建服务、组装指令并管理生命周期：
+插件入口负责创建服务、组装指令与工具并管理生命周期。下面的 `DemoPlugin` 只提供指令，直接继承 API 2.0 的默认声明。
 
 ```java
 package com.zincoid.nullbot.plugin.demo;
@@ -85,6 +85,7 @@ import com.zincoid.nullbot.core.bot.cmd.Cmd;
 import com.zincoid.nullbot.core.bot.plugin.Plugin;
 import com.zincoid.nullbot.core.bot.plugin.PluginContext;
 import com.zincoid.nullbot.plugin.demo.cmd.DemoCmd;
+import com.zincoid.nullbot.plugin.demo.config.DemoConfig;
 import com.zincoid.nullbot.plugin.demo.service.DemoService;
 
 import java.util.List;
@@ -96,11 +97,6 @@ public class DemoPlugin implements Plugin {
     @Override
     public String id() {
         return "demo";
-    }
-
-    @Override
-    public int apiVersion() {
-        return 4; // 1 指令、2 AI 工具、3 渲染、4 properties、5 HTTP、6 文件发送
     }
 
     @Override
@@ -125,29 +121,35 @@ public class DemoPlugin implements Plugin {
 要点：
 
 - `id()` 必须匹配 `[A-Za-z0-9_-]{1,64}`，且全局唯一；
-- `start()` 在 `cmds()` / `tools()` 之前调用；
+- 宿主通过 `ServiceLoader` 实例化入口，检查 ID 并读取一次 `apiVersion()`。校验通过后调用 `start()`，再获取并注册 `cmds()` 和 `tools()`。
 - `stop()` 在停用、重载或卸载时调用，应释放字段与资源；
 - `cmds()` / `tools()` 可能被多次调用，应轻量返回新实例，不要在 `cmds()` 里做重初始化；
 - 指令通过构造器接收 `PluginContext`、服务等依赖，不直接依赖整个插件实例。
 
 ## 版本与兼容
 
-`apiVersion()` 声明插件使用的宿主能力：
+当前宿主支持 **Plugin API 2.0**，包含指令、AI 工具、图片渲染与模板、配置、HTTP 和文件发送等能力。`Plugin` 接口提供以下默认实现，使用这些能力的插件可以直接继承。
 
-| `apiVersion()` | 能力 |
+```java
+default String apiVersion() {
+    return "2.0";
+}
+```
+
+| 运行时查询 | 含义 |
 | --- | --- |
-| `1`（默认） | 指令 |
-| `2` | 指令与 AI 工具 |
-| `3` | 指令、AI 工具、图片渲染与插件模板 |
-| `4` | 以上能力，以及插件 `properties()` |
-| `5` | 以上能力，以及宿主 HTTP `http()` |
-| `6` | 以上能力，以及 `BotClient` 群 / 私聊文件发送（`sendGroupFile` / `sendPrivateFile`） |
+| `plugin.apiVersion()` | 插件要求的最低宿主 API 版本。宿主只从此方法读取声明，无需在 `MANIFEST.MF` 中添加 API 字段 |
+| `plugin.version()` | 插件自身版本。默认读取 JAR 中的 `Implementation-Version`，缺失时返回 `dev`。仓库插件由 Maven 写入，第三方插件可独立发版 |
 
-宿主当前支持 `1`–`6`，超出范围会拒绝加载。只使用指令时无需显式覆写 `apiVersion()`；声明较高版本会包含全部较低版本的能力。
+API 版本写成 `主版本.次版本`。宿主分别按十进制整数比较两段，要求主版本相同，且插件要求的次版本不高于宿主。当前仅接受 `"2.0"`。宿主的发布号由根 `pom.xml` 的 `revision` 决定，独立于 API 版本。
 
-- Maven 模块版本由根 `pom.xml` 的 `<revision>` 属性统一控制，发布时只改这一处。
-- `Plugin.version()` 默认读取插件 JAR manifest 的 `Implementation-Version`；Maven 构建会自动写入，内部插件无需手改。从 IDE 或 classpath 运行时可能取不到版本，此时返回 `dev`。
-- `apiVersion()` 是宿主兼容版本，不随宿主发布号变化。外部插件可以使用独立版本，升级宿主时只需确认 `apiVersion()` 仍在支持范围内。
+整个 2.x 系列的默认要求保持 `"2.0"`。将来用到 API 2.1 新增接口时，插件作者需要覆写 `apiVersion()` 并返回 `"2.1"`。这样，支持 API 2.0 的宿主会在启动该插件前提示版本不匹配。
+
+### 迁移旧插件
+
+1. 将入口接口的导入更新为 `com.zincoid.nullbot.core.bot.plugin.Plugin`，同步更新其他宿主类的包名和 `META-INF/services/com.zincoid.nullbot.core.bot.plugin.Plugin` 注册文件。
+2. 删除返回整数的 `apiVersion()` 覆写。通用 `call` 工具及 `ToolHost.cmd()` 已移除。若原先允许 AI 调用指令，将模型需要的功能提取为[独立工具](#ai-工具)，在 `tools()` 中注册。
+3. 使用新版接口重新编译并打包，替换旧 JAR 并保留插件数据目录。宿主不提供旧版兼容层，旧 JAR 可能在查找或实例化入口时就加载失败。
 
 ## 宿主服务
 
@@ -174,7 +176,7 @@ public class DemoPlugin implements Plugin {
 
 ### HTTP 请求
 
-使用 `PluginContext.http()` 时 `apiVersion()` 至少为 5。`HttpService` 提供同步的 GET、字节 POST 与单文件 multipart 上传；非 2xx 响应不会抛异常，而是通过状态码返回。
+通过 `PluginContext.http()` 获取 `HttpService`，可以发起同步 GET、字节 POST 与单文件 multipart 上传。非 2xx 响应通过状态码返回。
 
 ```java
 HttpService http = context.http();
@@ -236,18 +238,14 @@ public class DemoCmd implements Cmd {
 }
 ```
 
-`Cmd` 为群聊消息、私聊消息分别提供 `run` 重载；未实现的类型默认返回“不支持”的本地化提示。戳一戳触发 AI 后调用指令时，宿主会合成对应的消息事件。常用回调：
+`Cmd` 为群聊消息和私聊消息分别提供 `run` 重载。未实现的类型默认返回“不支持”的本地化提示。
 
 | 方法 | 说明 |
 | --- | --- |
 | `getHelp(Language)` | `指令 -H` 使用的文案 |
-| `getAiHelp()` | 供 AI 阅读的英文说明；`isAiCallable()` 为 `true` 时建议覆写 |
-| `isAiCallable()` | 是否允许 AI 通过 `call` 工具调用，默认 `false` |
 | `getAccess()` | 所需限权，默认 `Access.NORMAL` |
 
-只在指令确实没有副作用、参数可由 AI 安全生成时才开启 `isAiCallable()`。
-
-宿主的群 / 用户“指令”权限总开关对插件指令同样生效，包括关键词触发和 AI `call`（`checkAccess=false`）路径；权限关闭时 `CmdDispatcher` 不会执行指令。事件入口会先懒注册群 / 用户记录，插件不需要自行注册。所有已注册指令（含插件指令）也可以由用户在会话中用 `#指令 -B` / `-U` 禁用或解除，`-B` / `-U` 由宿主处理，不会传给插件。
+群 / 用户的“指令”开关对插件指令和关键词触发同样生效。事件入口会按需注册群和用户记录。宿主统一处理 `#指令 -B` / `-U` 的禁用和解除操作，插件无需解析这两个参数。
 
 `CmdArgs` 会自动解析选项，并将其从位置参数中移除：
 
@@ -271,7 +269,7 @@ String rest = args.rest("");       // 其余位置参数，空格连接
 
 - `host.send(String)` / `host.send(Text, ...)` / `host.send(MsgContent)`：发送到指令来源会话；
 - `host.language()`：当前回复语言；
-- `host.client()`：`BotClient` 出站端口；`sendGroupFile(groupId, url, name)` / `sendPrivateFile(userId, url, name)` 发送群 / 私聊文件，需 `apiVersion() >= 6`；
+- `host.client()` 返回 `BotClient` 出站端口，可通过 `sendGroupFile(groupId, url, name)` / `sendPrivateFile(userId, url, name)` 发送群聊或私聊文件。
 - `host.render(Text, ...)`：渲染 core 文案；
 - `host.warn(Text, ...)` / `host.info(Text, ...)`：构造本地化的告警 / 提示异常。
 
@@ -336,7 +334,18 @@ public enum DemoText {
 
 ## AI 工具
 
-提供 AI 工具时 `apiVersion()` 至少为 `2`，并在 `tools()` 中返回实现：
+宿主只把已注册的 `Tool` 提供给模型。迁移旧插件时，删除 `Cmd` 中的 `isAiCallable()` 和 `getAiHelp()` 覆写，把模型需要的说明和参数放进 `Tool.definition()`，再由 `Plugin.tools()` 返回工具实例。指令和工具可以共享同一个业务服务，各自处理输入和输出。
+
+例如，在 `DemoPlugin` 中注册一个问候工具。
+
+```java
+@Override
+public List<Tool> tools() {
+    return List.of(new DemoTool());
+}
+```
+
+`DemoTool` 通过 `ToolRes` 将结果交给模型。
 
 ```java
 public class DemoTool implements Tool {
@@ -349,13 +358,15 @@ public class DemoTool implements Tool {
     }
 
     @Override
-    public ToolRes run(ToolHost host, String args) {
-        Args parsed = args == null || args.isBlank()
-                ? new Args(null)
-                : JsonUtils.parse(args, Args.class);
-        String name = parsed.name() == null || parsed.name().isBlank()
-                ? "world" : parsed.name();
-        return ToolRes.success("Hello, " + name + "!");
+    public ToolRes run(ToolHost host, String json) {
+        try {
+            Args args = JsonUtils.parse(json, Args.class);
+            if (args == null || args.name() == null || args.name().isBlank())
+                return ToolRes.error("Missing name");
+            return ToolRes.success("Hello, " + args.name() + "!");
+        } catch (BotException e) {
+            return ToolRes.error("Invalid greeting arguments");
+        }
     }
 
     private record Args(String name) {
@@ -363,11 +374,29 @@ public class DemoTool implements Tool {
 }
 ```
 
-工具名必须全局唯一，建议使用 `<插件 ID>_<工具名>`。`ToolHost` 提供 `chatId()` 读取当前会话标识、`finalSent()` 判断本轮是否已发出最终消息，以及向当前会话发送消息、禁言、撤回和执行指令的能力；发送消息时可标记本轮最终消息。失败时返回 `ToolRes.error(...)`。`JsonUtils.parse` 解析失败会抛出 `BotException`，应在工具内捕获并转换为错误结果。工具会随插件停用或重载同步注销。
+工具名必须全局唯一。插件停用时宿主注销工具，重载时重新注册。工具定义在注册时缓存，需要实时数据时，在 `run()` 里查询。内置 `help` 就在执行时读取插件列表。
+
+`ToolHost` 提供 `chatId()`、`mute(...)`、`recall(...)` 和 `finalSent()` 等会话能力。工具用 `send(MsgContent content, boolean last)` 向当前会话发送消息。纯文本可用 `MsgContent.of(text)`，组合文字、图片、语音、视频、提及或引用时可用 `MsgContent.builder()`，具体支持情况取决于适配器。
+
+仅在发送成功且 `last` 为 `true` 时，宿主才标记本轮已回复，避免再补发消息。如果还要继续对话，传入 `false`。
+
+例如，插件可以把渲染好的 PNG 与文字一起发到当前会话。
+
+```java
+MsgContent message = MsgContent.builder()
+        .text("结果")
+        .imageBase64(png)
+        .build();
+return host.send(message, true);
+```
+
+本地图片也可以用 `.image(path.toUri().toString())`，前提是发送端能读取该文件，见 [ZincoidTool](plugins/plugin-gallery/src/main/java/com/zincoid/nullbot/plugin/gallery/tool/ZincoidTool.java)。宿主在会话记忆中用类型说明代替媒体地址或 Base64 数据。`ToolRes.images()` 中的图片会传给模型。
+
+工具沿用 AI 对话入口和工具轮次设置，独立于指令权限、开关和 `-B` / `-U` 禁用记录。旧配置 `ai_cmd_access_check` 已停用。即使 `#Zincoid` 仅限管理员，普通用户也可能通过 AI 触发 `zincoid`。处理失败时返回 `ToolRes.error(...)`，避免向模型暴露本地路径或密钥。
 
 ## 图片渲染
 
-使用渲染能力时 `apiVersion()` 至少为 `3`。`PluginContext.renderer()` 提供：
+`PluginContext.renderer()` 提供三项能力。
 
 - `svg(String)`：原始 SVG → PNG；
 - `template(String, Map)`：预编译 JTE 模板 → PNG；
@@ -433,7 +462,7 @@ Path image = PluginResources.extract(DemoPlugin.class, "/Erangel.png", context.d
 
 ### 静态工具
 
-插件可直接使用这些 core 静态工具，不需要通过 `PluginContext`，也不占用 `apiVersion()`：
+插件可直接调用以下 core 静态工具。
 
 - `UrlDownloader`：打开 URL 流或下载到文件；
 - `PluginResources`：解压插件 JAR 内的资源；
@@ -464,7 +493,7 @@ UrlDownloader.download(url, target);
 ./mvnw -q -pl plugins/plugin-demo -am -DskipTests package
 ```
 
-执行完整 `./mvnw package` 时，声明了 `maven-antrun-plugin` 的插件会把 JAR 复制到 `workspace/plugins/`。启用插件：
+执行完整 `./mvnw package` 时，声明了 `maven-antrun-plugin` 的插件会把 JAR 复制到 `workspace/plugins/`。从 `workspace/` 启动时，默认的 `./plugins` 即为该目录。若从仓库根目录启动，可使用以下配置。
 
 ```yaml
 nullbot:
@@ -477,7 +506,7 @@ nullbot:
 
 如果插件依赖第三方库：
 
-- `core` 必须保持 `provided`，不要把宿主 API 打进插件 JAR；加载器会拒绝包含 `com/zincoid/nullbot/` 的 JAR；
+- `core` 必须保持 `provided`。插件类可以放在 `com.zincoid.nullbot.plugin` 下，宿主的 `core`、`spi` 等类必须排除在插件 JAR 之外。
 - 使用 `maven-shade-plugin` 打包第三方依赖；
 - 配置 `ServicesResourceTransformer` 合并 `META-INF/services`；
 - 排除签名文件 `META-INF/*.SF`、`*.DSA`、`*.RSA` 与 `module-info.class`。
@@ -488,20 +517,20 @@ nullbot:
 
 ```bash
 ./mvnw -P adapter-stdin package
-java -jar launcher/target/launcher-stdin.jar \
-  --nullbot.plugin.enabled=true \
-  --nullbot.plugin.dir="$PWD/workspace/plugins"
+cd workspace
+java -jar ../launcher/target/stdin-launcher.jar
 ```
 
-输入指令并查看日志，例如 `msg g #Demo -H`；也可以在启动后使用 `#Help -p=demo` 检查插件是否加载、指令是否注册。
+启动日志会分别列出插件自身版本、所需 API 版本以及指令和工具数量。看到 `Plugin scanned` 后可输入 `msg g #Demo -H`、`msg g #Help -p=demo` 检查指令。只有通过 AI 对话触发工具，才能验证模型调用和工具返回结果。
 
 常见加载失败原因：
 
 - `META-INF/services/...Plugin` 缺失或写错；
 - 一个 JAR 中存在多个 `Plugin` 实现；
 - 插件 ID 不合法或与其他插件重复；
-- 提供 AI 工具但 `apiVersion()` 小于 `2`；
-- `apiVersion()` 超出 `1`–`6`；
+- `apiVersion()` 返回 `null`、空白、单个整数或三段发布号等无效值。
+- 声明的 API 主版本与宿主不同，或次版本高于宿主支持的版本。
+- 旧 JAR 在入口实例化或启动时出现 `ServiceConfigurationError` 或 `LinkageError`。请核对服务注册文件、类名和编译依赖。
 - 插件 JAR 包含了宿主类（`com.zincoid.nullbot.*`，`com.zincoid.nullbot.plugin.*` 除外）；
 - 第三方依赖没有 shade，运行时出现 `NoClassDefFoundError`。
 
@@ -516,14 +545,13 @@ java -jar launcher/target/launcher-stdin.jar \
 
 提交前检查：
 
-- [ ] `id()`、`version()`、`apiVersion()` 正确
+- [ ] `id()` 唯一，`version()` 与插件发布版本一致，`apiVersion()` 与最低 API 要求一致
 - [ ] 插件 JAR manifest 含 `Implementation-Version`（默认 `version()` 读取）
 - [ ] `META-INF/services` 只注册一个 `Plugin`
-- [ ] 插件 JAR 未打包 `com/zincoid/nullbot/**`
+- [ ] 插件 JAR 未打包宿主类
 - [ ] `start()` 创建依赖，`stop()` 清理字段
 - [ ] `cmds()` / `tools()` 可重复调用且无重副作用
-- [ ] 每个指令有 `getHelp(Language)`，AI 可调用指令有 `getAiHelp()`
+- [ ] 每个指令有 `getHelp(Language)`，供模型使用的功能通过 `tools()` 单独注册
 - [ ] 用户可见文案走 `XxxText`
 - [ ] 网络/解析异常转换为本地化 `CmdException.warn(...)`
-- [ ] 使用渲染 / `properties()` / HTTP / 文件发送时，`apiVersion()` 分别 `>= 3` / `4` / `5` / `6`
 - [ ] 本地 stdin 适配器验证通过

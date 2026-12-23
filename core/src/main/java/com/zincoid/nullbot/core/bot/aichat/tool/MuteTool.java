@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  * <p>Mute tool: mutes or unmutes a member of the current group.</p>
  */
 @Component
-public class Mute implements Tool {
+public class MuteTool implements Tool {
 
     @Override
     public ToolDefinition definition() {
@@ -25,13 +25,13 @@ public class Mute implements Tool {
     }
 
     @Override
-    public ToolRes run(ToolHost host, String args) {
-        Args _args = JsonUtils.parse(args, Args.class);
-        if (_args.user == null || _args.user.isBlank())
+    public ToolRes run(ToolHost host, String json) {
+        Args args = JsonUtils.parse(json, Args.class);
+        if (args.user == null || args.user.isBlank())
             return ToolRes.error("Missing user");
-        if (_args.minutes == null)
+        if (args.minutes == null)
             return ToolRes.error("Missing minutes");
-        return host.mute(_args.user, _args.minutes);
+        return host.mute(args.user, args.minutes);
     }
 
     private record Args(String user, Integer minutes) {

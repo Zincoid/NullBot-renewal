@@ -17,7 +17,7 @@ import java.util.Set;
  */
 @Component
 @RequiredArgsConstructor
-public class Memory implements Tool {
+public class MemoryTool implements Tool {
 
     private static final int DEFAULT_LIMIT = 16;
 
@@ -41,16 +41,16 @@ public class Memory implements Tool {
     }
 
     @Override
-    public ToolRes run(ToolHost host, String args) {
-        Args _args = JsonUtils.parse(args, Args.class);
-        if (_args.action == null || _args.action.isBlank())
+    public ToolRes run(ToolHost host, String json) {
+        Args args = JsonUtils.parse(json, Args.class);
+        if (args.action == null || args.action.isBlank())
             return ToolRes.error("Missing action");
         String chatId = host.chatId();
-        return switch (_args.action) {
-            case "add" -> add(chatId, _args);
-            case "delete" -> delete(chatId, _args);
-            case "search" -> search(chatId, _args);
-            default -> ToolRes.error("Unsupported action: " + _args.action);
+        return switch (args.action) {
+            case "add" -> add(chatId, args);
+            case "delete" -> delete(chatId, args);
+            case "search" -> search(chatId, args);
+            default -> ToolRes.error("Unsupported action: " + args.action);
         };
     }
 
