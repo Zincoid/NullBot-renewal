@@ -279,12 +279,12 @@ public final class GddlService {
     }
 
     public record GddlLevel(
-            @JsonProperty("Rating") Double rating,
-            @JsonProperty("Enjoyment") Double enjoyment,
+            @JsonProperty("rating") Double rating,
+            @JsonProperty("enjoyment") Double enjoyment,
             @JsonProperty("Meta") Meta meta,
             @JsonProperty("AREDLPosition") Integer aredlPosition,
-            @JsonProperty("RatingCount") Integer ratingCount,
-            @JsonProperty("SubmissionCount") Integer submissionCount
+            @JsonProperty("ratingCount") Integer ratingCount,
+            @JsonProperty("submissionCount") Integer submissionCount
     ) {
 
         /**
@@ -299,8 +299,8 @@ public final class GddlService {
     }
 
     record Meta(
-            @JsonProperty("Name") String name,
-            @JsonProperty("Difficulty") String difficulty,
+            @JsonProperty("name") String name,
+            @JsonProperty("difficulty") String difficulty,
             @JsonProperty("Publisher") Publisher publisher,
             @JsonProperty("seconds") Integer seconds
     ) {
@@ -316,8 +316,8 @@ public final class GddlService {
     }
 
     record UserItem(
-            @JsonProperty("ID") long id,
-            @JsonProperty("Name") String name,
+            @JsonProperty("id") long id,
+            @JsonProperty("name") String name,
             @JsonProperty("avatar") String avatar
     ) {
     }
@@ -329,14 +329,14 @@ public final class GddlService {
     }
 
     record Submission(
-            @JsonProperty("Progress") int progress,
+            @JsonProperty("progress") int progress,
             @JsonProperty("Level") LevelRef level
     ) {
     }
 
     record LevelRef(
-            @JsonProperty("ID") long id,
-            @JsonProperty("Rating") Double rating,
+            @JsonProperty("levelId") long id,
+            @JsonProperty("rating") Double rating,
             @JsonProperty("Meta") Meta meta
     ) {
 
