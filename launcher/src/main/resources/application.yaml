@@ -7,7 +7,7 @@ server:
 
 spring:
   application:
-    name: NullBot-renewal
+    name: nullbot-renewal
   main:
     banner-mode: off
   profiles:

@@ -1,6 +1,6 @@
-# NullBot renewal
+# NullBot Renewal
 
-基于 Java 25 与 Spring Boot 4 的 QQ 机器人，业务与协议解耦，自带 Web 控制台与外部插件系统。
+基于 Java 25、Spring Boot 4 和 MyBatis-Plus 的跨平台机器人框架，支持协议适配器和插件扩展，内置 Web 控制台。
 
 当前版本：1.3.0 · [插件开发指南](PLUGIN.md) · [变更日志](CHANGELOG.md)
 

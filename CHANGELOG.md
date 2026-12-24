@@ -103,8 +103,8 @@
 - 内置插件：hello、gallery、game、pubg、query、sb6657、symmetry。
 - 存储与配置：SQLite 自动建表、MySQL schema、`nullbot.*` 配置。
 
-[Unreleased]: https://github.com/Zincoid/NullBot-renewal/compare/v1.3.0...HEAD
-[1.3.0]: https://github.com/Zincoid/NullBot-renewal/compare/v1.2.0...v1.3.0
-[1.2.0]: https://github.com/Zincoid/NullBot-renewal/compare/v1.1.0...v1.2.0
-[1.1.0]: https://github.com/Zincoid/NullBot-renewal/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/Zincoid/NullBot-renewal/releases/tag/v1.0.0
+[Unreleased]: https://github.com/Zincoid/nullbot-renewal/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/Zincoid/nullbot-renewal/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/Zincoid/nullbot-renewal/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/Zincoid/nullbot-renewal/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/Zincoid/nullbot-renewal/releases/tag/v1.0.0
