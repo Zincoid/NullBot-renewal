@@ -17,8 +17,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 为控制台的消息和记忆列表批量解析会话名称。
- * <p>Resolves chat names for the console's message and memory lists.</p>
+ * 为控制台批量查询群名和用户名，解析会话显示名称。
+ * <p>Looks up stored group and user names and resolves chat display names for the console.</p>
  */
 @Service
 @RequiredArgsConstructor
@@ -39,20 +39,46 @@ public class ChatNameService {
         if (chatIds.isEmpty()) return Map.of();
 
         Map<String, String> names = new HashMap<>();
-        List<String> groupIds = rawIds(chatIds, ChatType.GROUP);
-        if (!groupIds.isEmpty()) {
-            for (Group group : groupService.listByIds(groupIds))
-                names.put(ChatIds.ofGroup(group.getId()), group.getName());
-        }
-        List<String> userIds = rawIds(chatIds, ChatType.PRIVATE);
-        if (!userIds.isEmpty()) {
-            for (User user : userService.listByIds(userIds))
-                names.put(ChatIds.ofPrivate(user.getId()), user.getName());
-        }
+        groupNames(rawIds(chatIds, ChatType.GROUP))
+                .forEach((id, name) -> names.put(ChatIds.ofGroup(id), name));
+        userNames(rawIds(chatIds, ChatType.PRIVATE))
+                .forEach((id, name) -> names.put(ChatIds.ofPrivate(id), name));
 
         BotClient client = botHolder.getClient();
         for (String chatId : chatIds)
             names.put(chatId, displayName(chatId, names.get(chatId), client));
+        return names;
+    }
+
+    /**
+     * 批量查询本地群名。
+     * <p>Looks up stored group names without contacting the platform.</p>
+     *
+     * @param ids raw group IDs
+     * @return non-null names keyed by group ID
+     */
+    public Map<String, String> groupNames(List<String> ids) {
+        if (ids.isEmpty()) return Map.of();
+        Map<String, String> names = new HashMap<>();
+        for (Group group : groupService.listByIds(ids)) {
+            if (group.getName() != null) names.put(group.getId(), group.getName());
+        }
+        return names;
+    }
+
+    /**
+     * 批量查询本地用户名。
+     * <p>Looks up stored user names without contacting the platform.</p>
+     *
+     * @param ids raw user IDs
+     * @return non-null names keyed by user ID
+     */
+    public Map<String, String> userNames(List<String> ids) {
+        if (ids.isEmpty()) return Map.of();
+        Map<String, String> names = new HashMap<>();
+        for (User user : userService.listByIds(ids)) {
+            if (user.getName() != null) names.put(user.getId(), user.getName());
+        }
         return names;
     }
 

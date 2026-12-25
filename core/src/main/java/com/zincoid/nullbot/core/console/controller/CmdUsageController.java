@@ -2,12 +2,9 @@ package com.zincoid.nullbot.core.console.controller;
 
 import com.zincoid.nullbot.core.console.dto.CmdUsageTotalView;
 import com.zincoid.nullbot.core.console.dto.CmdUsageView;
-import com.zincoid.nullbot.core.module.common.GroupService;
-import com.zincoid.nullbot.core.module.common.UserService;
+import com.zincoid.nullbot.core.console.service.ChatNameService;
 import com.zincoid.nullbot.core.module.system.CmdUsageService;
 import com.zincoid.nullbot.core.platform.exception.BotException;
-import com.zincoid.nullbot.core.platform.persistence.po.Group;
-import com.zincoid.nullbot.core.platform.persistence.po.User;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,8 +31,7 @@ public class CmdUsageController {
     private static final int TOP = 20;
 
     private final CmdUsageService cmdUsageService;
-    private final GroupService groupService;
-    private final UserService userService;
+    private final ChatNameService chatNameService;
 
     // ════ Query ═══════════════════
 
@@ -75,25 +71,14 @@ public class CmdUsageController {
         List<CmdUsageView.Rank> cmds = stats.cmds().stream()
                 .map(rank -> new CmdUsageView.Rank(rank.key(), rank.key(), rank.count()))
                 .toList();
-        List<String> groupIds = stats.topGroups().stream()
-                .map(CmdUsageService.Rank::key)
-                .toList();
-        Map<String, String> groupNames = groupIds.isEmpty()
-                ? Map.of()
-                : groupService.listByIds(groupIds).stream()
-                .collect(Collectors.toMap(Group::getId, Group::getName));
+        Map<String, String> groupNames = chatNameService.groupNames(
+                stats.topGroups().stream().map(CmdUsageService.Rank::key).toList());
         List<CmdUsageView.Rank> groups = stats.topGroups().stream()
                 .map(rank -> new CmdUsageView.Rank(rank.key(),
                         groupNames.getOrDefault(rank.key(), rank.key()), rank.count()))
                 .toList();
-        List<String> userIds = stats.topUsers().stream()
-                .map(CmdUsageService.Rank::key)
-                .toList();
-        Map<String, String> userNames = userIds.isEmpty()
-                ? Map.of()
-                : userService.listByIds(userIds).stream()
-                .collect(Collectors.toMap(User::getId,
-                        user -> user.getName() == null ? user.getId() : user.getName()));
+        Map<String, String> userNames = chatNameService.userNames(
+                stats.topUsers().stream().map(CmdUsageService.Rank::key).toList());
         List<CmdUsageView.Rank> topUsers = stats.topUsers().stream()
                 .map(rank -> new CmdUsageView.Rank(rank.key(),
                         userNames.getOrDefault(rank.key(), rank.key()), rank.count()))
