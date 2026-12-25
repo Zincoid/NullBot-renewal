@@ -235,13 +235,7 @@ public class PluginDataService {
         Path root = root(jar);
         Path file = configFile(root);
         try {
-            Path temp = Files.createTempFile(root, ".config-", ".tmp");
-            try {
-                Files.writeString(temp, content, StandardCharsets.UTF_8);
-                AtomicFiles.moveReplace(temp, file);
-            } finally {
-                Files.deleteIfExists(temp);
-            }
+            AtomicFiles.write(file, temp -> Files.writeString(temp, content, StandardCharsets.UTF_8));
             return new PluginConfigView(content, true);
         } catch (IOException e) {
             throw BotException.internal("Cannot write plugin config: " + e.getMessage(), e);
