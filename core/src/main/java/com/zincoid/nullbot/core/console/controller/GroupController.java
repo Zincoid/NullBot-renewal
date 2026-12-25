@@ -62,18 +62,8 @@ public class GroupController {
      */
     @PutMapping("/{id}")
     public GroupView update(@PathVariable String id, @Valid @RequestBody GroupUpdate body) {
-        Group group = group(id);
-        groupService.setAccess(id, body.access());
-        group.setAccess(body.access());
-        if (body.cmdEnabled() != null) {
-            groupService.setCmdEnabled(id, body.cmdEnabled());
-            group.setCmdEnabled(body.cmdEnabled());
-        }
-        if (body.aiChatEnabled() != null) {
-            groupService.setAiChatEnabled(id, body.aiChatEnabled());
-            group.setAiChatEnabled(body.aiChatEnabled());
-        }
-        return GroupView.of(group);
+        return GroupView.of(groupService.updatePermissions(
+                id, body.access(), body.cmdEnabled(), body.aiChatEnabled()));
     }
 
     // ════ Delete ══════════════════

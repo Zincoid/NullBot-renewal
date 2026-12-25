@@ -67,18 +67,8 @@ public class UserController {
      */
     @PutMapping("/{id}")
     public UserView update(@PathVariable String id, @Valid @RequestBody UserUpdate body) {
-        User user = user(id);
-        userService.setAccess(id, body.access());
-        user.setAccess(body.access());
-        if (body.privateCmdEnabled() != null) {
-            userService.setPrivateCmdEnabled(id, body.privateCmdEnabled());
-            user.setPrivateCmdEnabled(body.privateCmdEnabled());
-        }
-        if (body.privateAiChatEnabled() != null) {
-            userService.setPrivateAiChatEnabled(id, body.privateAiChatEnabled());
-            user.setPrivateAiChatEnabled(body.privateAiChatEnabled());
-        }
-        return UserView.of(user);
+        return UserView.of(userService.updatePermissions(
+                id, body.access(), body.privateCmdEnabled(), body.privateAiChatEnabled()));
     }
 
     // ════ Setting ═════════════════

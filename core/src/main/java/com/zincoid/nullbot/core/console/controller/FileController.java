@@ -26,6 +26,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+
 /**
  * 控制台文件接口：分页、上传、修改、删除与内容读取。
  * <p>Console file API: paging, upload, update, delete, and content reads.</p>
@@ -118,7 +121,10 @@ public class FileController {
     @GetMapping("/{id}/content")
     public ResponseEntity<Resource> content(@PathVariable Long id) {
         File file = file(id);
-        return ConsoleDownloads.attachment(fileService.path(file), file.getOriginal(), file.getStored());
+        Path path = fileService.path(file);
+        if (!Files.isRegularFile(path))
+            throw BotException.notFound("File content not found: " + id);
+        return ConsoleDownloads.attachment(path, file.getOriginal(), file.getStored());
     }
 
     // ════ Delete ══════════════════

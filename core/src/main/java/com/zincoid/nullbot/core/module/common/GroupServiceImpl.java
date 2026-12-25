@@ -50,7 +50,7 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, Group> implements
         if (!updated) throw BotException.notFound("Group not found: " + id);
     }
 
-    // ════ Access ══════════════════
+    // ════ Permissions ═════════════
 
     @Override
     public Access getAccess(String id) {
@@ -60,23 +60,11 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, Group> implements
     }
 
     @Override
-    public void setAccess(String id, Access access) {
-        if (access == null) throw BotException.invalid("Missing key: access");
-        boolean updated = lambdaUpdate()
-                .eq(Group::getId, id)
-                .set(Group::getAccess, access)
-                .update();
-        if (!updated) throw BotException.notFound("Group not found: " + id);
-    }
-
-    @Override
     public boolean isBanned(String id) {
         if (id == null || id.isBlank()) return false;
         Group group = getById(id);
         return group != null && group.getAccess() == Access.BANNED;
     }
-
-    // ════ Permissions ═════════════
 
     @Override
     public boolean isCmdEnabled(String id) {
@@ -93,21 +81,17 @@ public class GroupServiceImpl extends ServiceImpl<GroupMapper, Group> implements
     }
 
     @Override
-    public void setCmdEnabled(String id, boolean enabled) {
-        boolean updated = lambdaUpdate()
+    public Group updatePermissions(String id, Access access, Boolean cmdEnabled, Boolean aiChatEnabled) {
+        if (access == null) throw BotException.invalid("Missing key: access");
+        lambdaUpdate()
                 .eq(Group::getId, id)
-                .set(Group::getCmdEnabled, enabled)
+                .set(Group::getAccess, access)
+                .set(cmdEnabled != null, Group::getCmdEnabled, cmdEnabled)
+                .set(aiChatEnabled != null, Group::getAiChatEnabled, aiChatEnabled)
                 .update();
-        if (!updated) throw BotException.notFound("Group not found: " + id);
-    }
-
-    @Override
-    public void setAiChatEnabled(String id, boolean enabled) {
-        boolean updated = lambdaUpdate()
-                .eq(Group::getId, id)
-                .set(Group::getAiChatEnabled, enabled)
-                .update();
-        if (!updated) throw BotException.notFound("Group not found: " + id);
+        Group group = getById(id);
+        if (group == null) throw BotException.notFound("Group not found: " + id);
+        return group;
     }
 
     // ════ Delete ══════════════════

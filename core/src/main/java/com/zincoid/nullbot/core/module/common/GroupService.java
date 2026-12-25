@@ -33,7 +33,7 @@ public interface GroupService extends IService<Group> {
      */
     void update(String id, String name);
 
-    // ════ Access ══════════════════
+    // ════ Permissions ═════════════
 
     /**
      * 返回群的限权等级。
@@ -45,15 +45,6 @@ public interface GroupService extends IService<Group> {
     Access getAccess(String id);
 
     /**
-     * 设置群的限权等级。
-     * <p>Sets the access level of the group.</p>
-     *
-     * @param id     platform group id
-     * @param access new access level
-     */
-    void setAccess(String id, Access access);
-
-    /**
      * 判断群是否已被封禁，群记录不存在时返回 false。
      * <p>Whether the group is banned, returning false when the group record is absent.</p>
      *
@@ -61,8 +52,6 @@ public interface GroupService extends IService<Group> {
      * @return true when the group is banned
      */
     boolean isBanned(String id);
-
-    // ════ Permissions ═════════════
 
     /**
      * 返回群是否允许使用指令，记录缺失时视为允许。
@@ -83,22 +72,16 @@ public interface GroupService extends IService<Group> {
     boolean isAiChatEnabled(String id);
 
     /**
-     * 设置群是否允许使用指令。
-     * <p>Sets whether commands are enabled for the group.</p>
+     * 更新群的限权等级和开关，保留未指定的开关状态。
+     * <p>Updates the group's access level and any supplied chat permissions.</p>
      *
-     * @param id      platform group id
-     * @param enabled whether commands are enabled
+     * @param id            platform group id
+     * @param access        required access level
+     * @param cmdEnabled    whether to enable commands, or null to keep the current setting
+     * @param aiChatEnabled whether to enable AI chat, or null to keep the current setting
+     * @return the updated group
      */
-    void setCmdEnabled(String id, boolean enabled);
-
-    /**
-     * 设置群是否允许 AI 对话。
-     * <p>Sets whether AI chat is enabled for the group.</p>
-     *
-     * @param id      platform group id
-     * @param enabled whether AI chat is enabled
-     */
-    void setAiChatEnabled(String id, boolean enabled);
+    Group updatePermissions(String id, Access access, Boolean cmdEnabled, Boolean aiChatEnabled);
 
     // ════ Delete ══════════════════
 

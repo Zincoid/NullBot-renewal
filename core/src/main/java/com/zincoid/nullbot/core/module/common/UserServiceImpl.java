@@ -50,7 +50,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (!updated) throw BotException.notFound("User not found: " + id);
     }
 
-    // ════ Access ══════════════════
+    // ════ Permissions ═════════════
 
     @Override
     public Access getAccess(String id) {
@@ -60,23 +60,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     @Override
-    public void setAccess(String id, Access access) {
-        if (access == null) throw BotException.invalid("Missing key: access");
-        boolean updated = lambdaUpdate()
-                .eq(User::getId, id)
-                .set(User::getAccess, access)
-                .update();
-        if (!updated) throw BotException.notFound("User not found: " + id);
-    }
-
-    @Override
     public boolean isBanned(String id) {
         if (id == null || id.isBlank()) return false;
         User user = getById(id);
         return user != null && user.getAccess() == Access.BANNED;
     }
-
-    // ════ Permissions ═════════════
 
     @Override
     public boolean isPrivateCmdEnabled(String id) {
@@ -93,21 +81,17 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     }
 
     @Override
-    public void setPrivateCmdEnabled(String id, boolean enabled) {
-        boolean updated = lambdaUpdate()
+    public User updatePermissions(String id, Access access, Boolean privateCmdEnabled, Boolean privateAiChatEnabled) {
+        if (access == null) throw BotException.invalid("Missing key: access");
+        lambdaUpdate()
                 .eq(User::getId, id)
-                .set(User::getPrivateCmdEnabled, enabled)
+                .set(User::getAccess, access)
+                .set(privateCmdEnabled != null, User::getPrivateCmdEnabled, privateCmdEnabled)
+                .set(privateAiChatEnabled != null, User::getPrivateAiChatEnabled, privateAiChatEnabled)
                 .update();
-        if (!updated) throw BotException.notFound("User not found: " + id);
-    }
-
-    @Override
-    public void setPrivateAiChatEnabled(String id, boolean enabled) {
-        boolean updated = lambdaUpdate()
-                .eq(User::getId, id)
-                .set(User::getPrivateAiChatEnabled, enabled)
-                .update();
-        if (!updated) throw BotException.notFound("User not found: " + id);
+        User user = getById(id);
+        if (user == null) throw BotException.notFound("User not found: " + id);
+        return user;
     }
 
     // ════ Delete ══════════════════

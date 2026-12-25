@@ -33,7 +33,7 @@ public interface UserService extends IService<User> {
      */
     void update(String id, String name);
 
-    // ════ Access ══════════════════
+    // ════ Permissions ═════════════
 
     /**
      * 返回用户的限权等级。
@@ -45,15 +45,6 @@ public interface UserService extends IService<User> {
     Access getAccess(String id);
 
     /**
-     * 设置用户的限权等级。
-     * <p>Sets the access level of the user.</p>
-     *
-     * @param id     platform user id
-     * @param access new access level
-     */
-    void setAccess(String id, Access access);
-
-    /**
      * 判断用户是否已被封禁，用户记录不存在时返回 false。
      * <p>Whether the user is banned, returning false when the user record is absent.</p>
      *
@@ -61,8 +52,6 @@ public interface UserService extends IService<User> {
      * @return true when the user is banned
      */
     boolean isBanned(String id);
-
-    // ════ Permissions ═════════════
 
     /**
      * 返回用户是否允许私聊指令，未设置时视为不允许。
@@ -83,22 +72,16 @@ public interface UserService extends IService<User> {
     boolean isPrivateAiChatEnabled(String id);
 
     /**
-     * 设置用户是否允许私聊指令。
-     * <p>Sets whether private commands are enabled for the user.</p>
+     * 更新用户的限权等级和私聊开关，保留未指定的开关状态。
+     * <p>Updates the user's access level and any supplied private chat permissions.</p>
      *
-     * @param id      platform user id
-     * @param enabled whether private commands are enabled
+     * @param id                   platform user id
+     * @param access               required access level
+     * @param privateCmdEnabled    whether to enable private commands, or null to keep the current setting
+     * @param privateAiChatEnabled whether to enable private AI chat, or null to keep the current setting
+     * @return the updated user
      */
-    void setPrivateCmdEnabled(String id, boolean enabled);
-
-    /**
-     * 设置用户是否允许私聊 AI 对话。
-     * <p>Sets whether private AI chat is enabled for the user.</p>
-     *
-     * @param id      platform user id
-     * @param enabled whether private AI chat is enabled
-     */
-    void setPrivateAiChatEnabled(String id, boolean enabled);
+    User updatePermissions(String id, Access access, Boolean privateCmdEnabled, Boolean privateAiChatEnabled);
 
     // ════ Delete ══════════════════
 
