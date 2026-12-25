@@ -279,10 +279,7 @@ public class PluginDataService {
             throw invalidPath(relative);
         Path target = root;
         for (String segment : relative.split("/", -1)) {
-            if (segment.isEmpty() || ".".equals(segment) || "..".equals(segment)
-                    || segment.chars().anyMatch(Character::isISOControl))
-                throw invalidPath(relative);
-            if (File.separatorChar == '\\' && segment.indexOf(':') >= 0)
+            if (isInvalidSegment(segment))
                 throw invalidPath(relative);
             target = target.resolve(segment);
         }
@@ -317,16 +314,18 @@ public class PluginDataService {
 
     private static String childName(String raw, boolean trim) {
         String value = trim && raw != null ? raw.trim() : raw;
-        if (value == null || value.isEmpty()
-                || ".".equals(value) || "..".equals(value)
-                || value.indexOf('/') >= 0 || value.indexOf('\\') >= 0
-                || value.indexOf('\0') >= 0
-                || value.chars().anyMatch(Character::isISOControl)
-                || (File.separatorChar == '\\' && value.indexOf(':') >= 0))
+        if (value == null || value.indexOf('/') >= 0 || value.indexOf('\\') >= 0
+                || isInvalidSegment(value))
             throw BotException.invalid("Invalid name: " + raw);
         if (value.length() > 255)
             throw BotException.invalid("Name too long");
         return value;
+    }
+
+    private static boolean isInvalidSegment(String segment) {
+        return segment.isEmpty() || ".".equals(segment) || "..".equals(segment)
+                || segment.chars().anyMatch(Character::isISOControl)
+                || (File.separatorChar == '\\' && segment.indexOf(':') >= 0);
     }
 
     private static PluginDataView.Entry entry(Path path) throws IOException {
