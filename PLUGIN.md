@@ -149,7 +149,8 @@ API 版本写成 `主版本.次版本`。宿主分别按十进制整数比较两
 
 1. 将入口接口的导入更新为 `com.zincoid.nullbot.core.bot.plugin.Plugin`，同步更新其他宿主类的包名和 `META-INF/services/com.zincoid.nullbot.core.bot.plugin.Plugin` 注册文件。
 2. 删除返回整数的 `apiVersion()` 覆写。通用 `call` 工具及 `ToolHost.cmd()` 已移除。若原先允许 AI 调用指令，将模型需要的功能提取为[独立工具](#ai-工具)，在 `tools()` 中注册。
-3. 使用新版接口重新编译并打包，替换旧 JAR 并保留插件数据目录。宿主不提供旧版兼容层，旧 JAR 可能在查找或实例化入口时就加载失败。
+3. `CmdContext` 的 `render`、`warn`、`info` 和文案版 `send` 改为接收 `LocalizedText`。原有传入 `Text` 的源码可以保留，调用这些方法的插件仍需重新编译。自定义文案的接入方式见[文案与异常](#文案与异常)。
+4. 使用新版接口重新编译并打包，替换旧 JAR 并保留插件数据目录。宿主不提供旧版兼容层，旧 JAR 可能在查找或实例化入口时就加载失败。
 
 ## 宿主服务
 
@@ -220,15 +221,15 @@ public class DemoCmd implements Cmd {
     private void handle(CmdContext host, CmdArgs args) {
         String keyword = args.rest("").trim();
         if (keyword.isEmpty())
-            throw CmdException.warn(DemoText.MISSING_KEYWORD.of(host.language()));
+            throw host.warn(DemoText.MISSING_KEYWORD);
         String result;
         try {
             result = service.query(keyword);
         } catch (DemoException e) {
             log.warn("Demo query failed: {}", keyword, e);
-            throw CmdException.warn(DemoText.QUERY_FAILED.of(host.language()));
+            throw host.warn(DemoText.QUERY_FAILED);
         }
-        host.send(result);
+        host.send(DemoText.RESULT, result);
     }
 
     @Override
@@ -265,13 +266,13 @@ String name = args.next("");       // 没有时返回默认值
 String rest = args.rest("");       // 其余位置参数，空格连接
 ```
 
-`CmdContext` 提供：
+以下示例中的 `host` 是指令收到的 `CmdContext`。
 
-- `host.send(String)` / `host.send(Text, ...)` / `host.send(MsgContent)`：发送到指令来源会话；
-- `host.language()`：当前回复语言；
+- `host.send(String)`、`host.send(LocalizedText, ...)` 和 `host.send(MsgContent)` 将消息发送到指令来源会话。
+- `host.language()` 返回当前回复语言。
 - `host.client()` 返回 `BotClient` 出站端口，可通过 `sendGroupFile(groupId, url, name)` / `sendPrivateFile(userId, url, name)` 发送群聊或私聊文件。
-- `host.render(Text, ...)`：渲染 core 文案；
-- `host.warn(Text, ...)` / `host.info(Text, ...)`：构造本地化的告警 / 提示异常。
+- `host.render(LocalizedText, ...)` 按当前语言渲染内置或插件文案，返回字符串。
+- `host.warn(LocalizedText, ...)` 和 `host.info(LocalizedText, ...)` 分别构造告警和提示异常，调用方用 `throw` 中止指令。
 
 文件发送示例：
 
@@ -296,29 +297,29 @@ host.send(MsgContent.builder()
 
 ## 文案与异常
 
-用户可见文案放在插件自己的 `XxxText` 枚举中，中文和英文成对维护：
+用户可见文案放在插件自己的 `XxxText` 枚举中，中文和英文成对维护。枚举实现 `LocalizedText` 后，可以像内置 `Text` 一样直接传给 `CmdContext`。
 
 ```java
-public enum DemoText {
+import com.zincoid.nullbot.core.module.i18n.LocalizedText;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
+@Getter
+@RequiredArgsConstructor
+public enum DemoText implements LocalizedText {
     HELP("用法：Demo <关键词>", "Usage: Demo <keyword>"),
+    RESULT("查询结果：%s", "Result: %s"),
     MISSING_KEYWORD("缺少关键词", "Missing keyword"),
     QUERY_FAILED("查询失败，请稍后重试", "Query failed; try again later");
 
     private final String zh;
     private final String en;
-
-    DemoText(String zh, String en) {
-        this.zh = zh;
-        this.en = en;
-    }
-
-    public String of(Language language) {
-        return language == Language.EN ? en : zh;
-    }
 }
 ```
 
-需要格式化参数时，再加一个 `of(Language, Object...)` 重载即可。
+`LocalizedText` 要求提供 `getZh()` 和 `getEn()`。示例用 Lombok 生成这两个方法和构造方法，字段顺序与枚举常量的参数顺序一致，中文在前，英文在后。
+
+调用 `host.send(DemoText.RESULT, result)` 时，`LocalizedText` 默认在语言为 `EN` 时选用英文，否则选用中文。有参数时用 `Locale.ROOT` 格式化，使用 `%%` 输出百分号。无参数时原样返回模板。没有 `CmdContext` 时可以直接调用 `DemoText.HELP.of(language)` 或 `DemoText.RESULT.of(language, result)`。
 
 异常分层：
 

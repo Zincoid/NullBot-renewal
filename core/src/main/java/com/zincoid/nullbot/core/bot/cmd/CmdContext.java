@@ -4,7 +4,7 @@ import com.zincoid.nullbot.spi.event.GroupEvent;
 import com.zincoid.nullbot.spi.event.MsgEvent;
 import com.zincoid.nullbot.spi.model.MsgContent;
 import com.zincoid.nullbot.spi.port.BotClient;
-import com.zincoid.nullbot.core.module.i18n.Text;
+import com.zincoid.nullbot.core.module.i18n.LocalizedText;
 import com.zincoid.nullbot.core.platform.persistence.enums.Language;
 
 import java.util.List;
@@ -42,32 +42,8 @@ public record CmdContext(
      * @param args the format arguments
      * @return the rendered text
      */
-    public String render(Text text, Object... args) {
+    public String render(LocalizedText text, Object... args) {
         return text.of(language, args);
-    }
-
-    /**
-     * 构造使用当前语言文案的告警异常。
-     * <p>Builds a warning exception with text in the current language.</p>
-     *
-     * @param text the text template
-     * @param args the format arguments
-     * @return the warning exception
-     */
-    public CmdException warn(Text text, Object... args) {
-        return CmdException.warn(render(text, args));
-    }
-
-    /**
-     * 构造使用当前语言文案的提示异常。
-     * <p>Builds an info exception with text in the current language.</p>
-     *
-     * @param text the text template
-     * @param args the format arguments
-     * @return the info exception
-     */
-    public CmdException info(Text text, Object... args) {
-        return CmdException.info(render(text, args));
     }
 
     /**
@@ -77,8 +53,8 @@ public record CmdContext(
      * @param text the text template
      * @param args the format arguments
      */
-    public void send(Text text, Object... args) {
-        send(text.of(language, args));
+    public void send(LocalizedText text, Object... args) {
+        send(render(text, args));
     }
 
     /**
@@ -101,5 +77,29 @@ public record CmdContext(
         if (event instanceof GroupEvent e)
             client.sendGroupMsg(e.groupId(), content);
         else client.sendPrivateMsg(event.userId(), content);
+    }
+
+    /**
+     * 构造使用当前语言文案的告警异常。
+     * <p>Builds a warning exception with text in the current language.</p>
+     *
+     * @param text the text template
+     * @param args the format arguments
+     * @return the warning exception
+     */
+    public CmdException warn(LocalizedText text, Object... args) {
+        return CmdException.warn(render(text, args));
+    }
+
+    /**
+     * 构造使用当前语言文案的提示异常。
+     * <p>Builds an info exception with text in the current language.</p>
+     *
+     * @param text the text template
+     * @param args the format arguments
+     * @return the info exception
+     */
+    public CmdException info(LocalizedText text, Object... args) {
+        return CmdException.info(render(text, args));
     }
 }

@@ -1,14 +1,15 @@
 package com.zincoid.nullbot.core.module.i18n;
 
-import com.zincoid.nullbot.core.platform.persistence.enums.Language;
-
-import java.util.Locale;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * 用户可见文案的中英文目录。
  * <p>Bilingual catalog of user-visible text.</p>
  */
-public enum Text {
+@Getter
+@RequiredArgsConstructor
+public enum Text implements LocalizedText {
 
     // ════ Common ══════════════════
 
@@ -210,24 +211,4 @@ public enum Text {
 
     private final String zh;
     private final String en;
-
-    Text(String zh, String en) {
-        this.zh = zh;
-        this.en = en;
-    }
-
-    /**
-     * 按语言渲染文案并填充参数。
-     * <p>Renders the text in the given language and fills the arguments.</p>
-     *
-     * @param language the reply language, AUTO is treated as Chinese
-     * @param args     the format arguments
-     * @return the rendered text
-     */
-    public String of(Language language, Object... args) {
-        String template = language == Language.EN ? en : zh;
-        return args == null || args.length == 0
-                ? template
-                : String.format(Locale.ROOT, template, args);
-    }
 }

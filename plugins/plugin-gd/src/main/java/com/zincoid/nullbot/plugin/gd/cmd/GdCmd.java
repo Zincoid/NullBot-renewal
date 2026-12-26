@@ -83,14 +83,13 @@ public class GdCmd implements Cmd {
             case "search" -> search(ctx, args, targetId, userId, group);
             case "level" -> level(ctx, args);
             case "song" -> song(ctx, args, targetId, group);
-            case "gddl" -> throw CmdException.warn(GdText.GDDL_SPLIT.of(ctx.language()));
+            case "gddl" -> throw ctx.warn(GdText.GDDL_SPLIT);
             case "register" -> register(ctx, userId);
             case "update" -> update(ctx, args, userId);
             case "remove" -> remove(ctx, args, userId);
             case "unregister" -> unregister(ctx, targetId, userId, group);
             case "b20" -> b20(ctx, args, userId, nickname);
-            default -> throw CmdException.warn(
-                    GdText.UNKNOWN_SUBCOMMAND.of(ctx.language(), sub));
+            default -> throw ctx.warn(GdText.UNKNOWN_SUBCOMMAND, sub);
         }
     }
 
@@ -102,13 +101,13 @@ public class GdCmd implements Cmd {
             created = progress.register(userId);
         } catch (GdException e) {
             log.warn("GD register failed: user={}", userId, e);
-            throw CmdException.warn(GdText.STORAGE_FAILED.of(ctx.language()));
+            throw ctx.warn(GdText.STORAGE_FAILED);
         }
         if (created) {
-            ctx.send(GdText.REGISTER_SUCCESS.of(ctx.language()));
+            ctx.send(GdText.REGISTER_SUCCESS);
             return;
         }
-        throw CmdException.info(GdText.REGISTER_ALREADY.of(ctx.language()));
+        throw ctx.info(GdText.REGISTER_ALREADY);
     }
 
     private void update(CmdContext ctx, CmdArgs args, String userId) {
@@ -120,15 +119,14 @@ public class GdCmd implements Cmd {
             result = progress.update(userId, id, percent);
         } catch (GdException e) {
             log.warn("GD progress update failed: id={}", id, e);
-            throw CmdException.warn(GdText.SEARCH_FAILED.of(ctx.language()));
+            throw ctx.warn(GdText.SEARCH_FAILED);
         }
         if (result.isEmpty())
-            throw CmdException.info(GdText.LEVEL_NOT_FOUND.of(ctx.language()));
+            throw ctx.info(GdText.LEVEL_NOT_FOUND);
         UpdateResult value = result.get();
         String author = value.author() == null || value.author().isBlank()
                 ? "-" : value.author();
-        ctx.send(GdText.UPDATE_SUCCESS.of(
-                ctx.language(), value.levelName(), author, id, percent));
+        ctx.send(GdText.UPDATE_SUCCESS, value.levelName(), author, id, percent);
     }
 
     private void remove(CmdContext ctx, CmdArgs args, String userId) {
@@ -139,11 +137,11 @@ public class GdCmd implements Cmd {
             removed = progress.remove(userId, id);
         } catch (GdException e) {
             log.warn("GD progress removal failed: id={}", id, e);
-            throw CmdException.warn(GdText.STORAGE_FAILED.of(ctx.language()));
+            throw ctx.warn(GdText.STORAGE_FAILED);
         }
         if (!removed)
-            throw CmdException.info(GdText.REMOVE_NONE.of(ctx.language()));
-        ctx.send(GdText.REMOVE_SUCCESS.of(ctx.language(), id));
+            throw ctx.info(GdText.REMOVE_NONE);
+        ctx.send(GdText.REMOVE_SUCCESS, id);
     }
 
     private void unregister(CmdContext ctx, String targetId, String userId, boolean group) {
@@ -153,24 +151,23 @@ public class GdCmd implements Cmd {
             count = progress.progressCount(userId);
         } catch (GdException e) {
             log.warn("GD progress count failed: user={}", userId, e);
-            throw CmdException.warn(GdText.STORAGE_FAILED.of(ctx.language()));
+            throw ctx.warn(GdText.STORAGE_FAILED);
         }
         if (count > 0) {
-            ctx.send(GdText.UNREGISTER_CONFIRM.of(
-                    ctx.language(), count, WAIT_SECONDS));
+            ctx.send(GdText.UNREGISTER_CONFIRM, count, WAIT_SECONDS);
             InputMode mode = group ? InputMode.GS : InputMode.PS;
             InputResult input = confirm(ctx, mode, targetId, userId, group);
             if (input == null || !confirmed(input.message()))
-                throw CmdException.info(GdText.UNREGISTER_CANCELLED.of(ctx.language()));
+                throw ctx.info(GdText.UNREGISTER_CANCELLED);
         }
         int removed;
         try {
             removed = progress.unregister(userId);
         } catch (GdException e) {
             log.warn("GD unregister failed: user={}", userId, e);
-            throw CmdException.warn(GdText.STORAGE_FAILED.of(ctx.language()));
+            throw ctx.warn(GdText.STORAGE_FAILED);
         }
-        ctx.send(GdText.UNREGISTER_SUCCESS.of(ctx.language(), removed));
+        ctx.send(GdText.UNREGISTER_SUCCESS, removed);
     }
 
     private InputResult confirm(CmdContext ctx, InputMode mode, String targetId,
@@ -180,13 +177,13 @@ public class GdCmd implements Cmd {
             try {
                 inputs = context.inputs().request(mode, targetId, CONFIRM_PATTERN, WAIT_SECONDS);
             } catch (BotException e) {
-                throw CmdException.warn(GdText.WAIT_CONFLICT.of(ctx.language()));
+                throw ctx.warn(GdText.WAIT_CONFLICT);
             }
             if (inputs.isEmpty())
-                throw CmdException.info(GdText.UNREGISTER_CANCELLED.of(ctx.language()));
+                throw ctx.info(GdText.UNREGISTER_CANCELLED);
             InputResult input = inputs.getFirst();
             if (group && !userId.equals(input.userId())) {
-                ctx.send(GdText.INVOKER_ONLY.of(ctx.language()));
+                ctx.send(GdText.INVOKER_ONLY);
                 continue;
             }
             return input;
@@ -207,12 +204,12 @@ public class GdCmd implements Cmd {
             result = progress.localB20(userId);
         } catch (GdException e) {
             log.warn("GD local B20 failed: user={}", userId, e);
-            throw CmdException.warn(GdText.LOCAL_B20_FAILED.of(ctx.language()));
+            throw ctx.warn(GdText.LOCAL_B20_FAILED);
         }
         if (result.ratedTotal() == 0) {
             if (result.unratedTotal() == 0)
-                throw CmdException.info(GdText.NO_LOCAL_RECORDS.of(ctx.language()));
-            throw CmdException.info(GdText.NO_RATED_RECORDS.of(ctx.language()));
+                throw ctx.info(GdText.NO_LOCAL_RECORDS);
+            throw ctx.info(GdText.NO_RATED_RECORDS);
         }
 
         String userName = nickname;
@@ -241,25 +238,25 @@ public class GdCmd implements Cmd {
             registered = progress.isRegistered(userId);
         } catch (GdException e) {
             log.warn("GD registration check failed: user={}", userId, e);
-            throw CmdException.warn(GdText.STORAGE_FAILED.of(ctx.language()));
+            throw ctx.warn(GdText.STORAGE_FAILED);
         }
         if (!registered)
-            throw CmdException.info(GdText.NOT_REGISTERED.of(ctx.language()));
+            throw ctx.info(GdText.NOT_REGISTERED);
     }
 
     private static int parseProgress(CmdContext ctx, CmdArgs args) {
         String raw = args.next("").trim();
         if (raw.isEmpty())
-            throw CmdException.warn(GdText.MISSING_PROGRESS.of(ctx.language()));
+            throw ctx.warn(GdText.MISSING_PROGRESS);
         if (raw.endsWith("%")) raw = raw.substring(0, raw.length() - 1).trim();
         int value;
         try {
             value = Integer.parseInt(raw);
         } catch (NumberFormatException e) {
-            throw CmdException.warn(GdText.INVALID_PROGRESS.of(ctx.language()));
+            throw ctx.warn(GdText.INVALID_PROGRESS);
         }
         if (value < 1 || value > 100)
-            throw CmdException.warn(GdText.INVALID_PROGRESS.of(ctx.language()));
+            throw ctx.warn(GdText.INVALID_PROGRESS);
         return value;
     }
 
@@ -268,21 +265,21 @@ public class GdCmd implements Cmd {
     private void search(CmdContext ctx, CmdArgs args, String targetId, String userId, boolean group) {
         String query = args.rest("").trim();
         if (query.isEmpty())
-            throw CmdException.warn(GdText.MISSING_KEYWORD.of(ctx.language()));
+            throw ctx.warn(GdText.MISSING_KEYWORD);
         LevelSearchFilter filter = filter(ctx, args);
         int page = args.optInt("page", "p", 1);
         if (page < 1)
-            throw CmdException.warn(GdText.PAGE_FROM_ONE.of(ctx.language()));
+            throw ctx.warn(GdText.PAGE_FROM_ONE);
 
         List<GDLevel> found;
         try {
             found = levels.search(query, filter, page - 1);
         } catch (GdException e) {
             log.warn("GD search failed: query={}", query, e);
-            throw CmdException.warn(GdText.SEARCH_FAILED.of(ctx.language()));
+            throw ctx.warn(GdText.SEARCH_FAILED);
         }
         if (found.isEmpty())
-            throw CmdException.info(GdText.NO_LEVELS.of(ctx.language()));
+            throw ctx.info(GdText.NO_LEVELS);
         if (found.size() == 1) {
             showLevel(ctx, found.getFirst());
             return;
@@ -306,7 +303,7 @@ public class GdCmd implements Cmd {
             demon = demonDifficulty(ctx, demonValue);
             if (!difficulties.isEmpty()
                     && !(difficulties.size() == 1 && difficulties.contains(Difficulty.AUTO)))
-                throw CmdException.warn(GdText.DEMON_COMBINATION.of(ctx.language()));
+                throw ctx.warn(GdText.DEMON_COMBINATION);
             difficulties.add(Difficulty.AUTO);
         }
         if (!difficulties.isEmpty()) filter = filter.withDifficulties(difficulties);
@@ -342,23 +339,23 @@ public class GdCmd implements Cmd {
                 inputs = context.inputs()
                         .request(mode, targetId, WAIT_PATTERN, WAIT_SECONDS);
             } catch (BotException e) {
-                throw CmdException.warn(GdText.WAIT_CONFLICT.of(ctx.language()));
+                throw ctx.warn(GdText.WAIT_CONFLICT);
             }
             if (inputs.isEmpty())
-                throw CmdException.info(GdText.SELECT_TIMEOUT.of(ctx.language()));
+                throw ctx.info(GdText.SELECT_TIMEOUT);
             InputResult input = inputs.getFirst();
             if (group && !userId.equals(input.userId())) {
-                ctx.send(GdText.INVOKER_ONLY.of(ctx.language()));
+                ctx.send(GdText.INVOKER_ONLY);
                 continue;
             }
             String value = input.message().trim();
             if (value.equalsIgnoreCase("end"))
-                throw CmdException.info(GdText.CANCELLED.of(ctx.language()));
+                throw ctx.info(GdText.CANCELLED);
             if (value.equalsIgnoreCase("next")) {
                 try {
                     List<GDLevel> next = levels.search(query, filter, currentPage);
                     if (next.isEmpty()) {
-                        ctx.send(GdText.PAGE_LAST.of(ctx.language()));
+                        ctx.send(GdText.PAGE_LAST);
                         continue;
                     }
                     currentPage++;
@@ -374,7 +371,7 @@ public class GdCmd implements Cmd {
                 } catch (GdException e) {
                     log.warn("GD search page failed: query={}, page={}",
                             query, currentPage + 1, e);
-                    ctx.send(GdText.SEARCH_FAILED.of(ctx.language()));
+                    ctx.send(GdText.SEARCH_FAILED);
                     continue;
                 }
             }
@@ -385,7 +382,7 @@ public class GdCmd implements Cmd {
                 continue;
             }
             if (index < 1 || index > currentLevels.size()) {
-                ctx.send(GdText.INDEX_OUT_OF_RANGE.of(ctx.language()));
+                ctx.send(GdText.INDEX_OUT_OF_RANGE);
                 continue;
             }
             showLevel(ctx, currentLevels.get(index - 1));
@@ -402,10 +399,10 @@ public class GdCmd implements Cmd {
             level = levels.level(id);
         } catch (GdException e) {
             log.warn("GD level query failed: id={}", id, e);
-            throw CmdException.warn(GdText.SEARCH_FAILED.of(ctx.language()));
+            throw ctx.warn(GdText.SEARCH_FAILED);
         }
         if (level == null)
-            throw CmdException.info(GdText.LEVEL_NOT_FOUND.of(ctx.language()));
+            throw ctx.info(GdText.LEVEL_NOT_FOUND);
         showLevel(ctx, level);
     }
 
@@ -459,13 +456,13 @@ public class GdCmd implements Cmd {
     private static long levelId(CmdContext ctx, CmdArgs args) {
         String raw = args.next("").trim();
         if (raw.isEmpty())
-            throw CmdException.warn(GdText.MISSING_LEVEL_ID.of(ctx.language()));
+            throw ctx.warn(GdText.MISSING_LEVEL_ID);
         try {
             long id = Long.parseLong(raw);
             if (id <= 0) throw new NumberFormatException();
             return id;
         } catch (NumberFormatException e) {
-            throw CmdException.warn(GdText.INVALID_LEVEL_ID.of(ctx.language(), raw));
+            throw ctx.warn(GdText.INVALID_LEVEL_ID, raw);
         }
     }
 
@@ -478,10 +475,10 @@ public class GdCmd implements Cmd {
             song = songs.song(id);
         } catch (GdException e) {
             log.warn("GD song query failed: id={}", id, e);
-            throw CmdException.warn(GdText.SONG_QUERY_FAILED.of(ctx.language()));
+            throw ctx.warn(GdText.SONG_QUERY_FAILED);
         }
         if (song == null)
-            throw CmdException.info(GdText.SONG_NOT_FOUND.of(ctx.language()));
+            throw ctx.info(GdText.SONG_NOT_FOUND);
 
         String fileName = songFileName(song);
         try {
@@ -489,7 +486,7 @@ public class GdCmd implements Cmd {
             else ctx.client().sendPrivateFile(targetId, song.url(), fileName);
         } catch (RuntimeException e) {
             log.warn("GD song send failed: id={}, target={}", id, targetId, e);
-            throw CmdException.warn(GdText.SONG_SEND_FAILED.of(ctx.language()));
+            throw ctx.warn(GdText.SONG_SEND_FAILED);
         }
         log.info("GD song sent: id={}, name={}, target={}", id, song.name(), targetId);
     }
@@ -497,13 +494,13 @@ public class GdCmd implements Cmd {
     private static long songId(CmdContext ctx, CmdArgs args) {
         String raw = args.next("").trim();
         if (raw.isEmpty())
-            throw CmdException.warn(GdText.MISSING_SONG_ID.of(ctx.language()));
+            throw ctx.warn(GdText.MISSING_SONG_ID);
         try {
             long id = Long.parseLong(raw);
             if (id <= 0) throw new NumberFormatException();
             return id;
         } catch (NumberFormatException e) {
-            throw CmdException.warn(GdText.INVALID_SONG_ID.of(ctx.language(), raw));
+            throw ctx.warn(GdText.INVALID_SONG_ID, raw);
         }
     }
 
@@ -524,11 +521,11 @@ public class GdCmd implements Cmd {
         // JDash's AUTO(-2) is the GD search marker for demon levels; DEMON(-3) is rejected by the server.
         if ("demon".equalsIgnoreCase(value)) return Difficulty.AUTO;
         if ("auto".equalsIgnoreCase(value))
-            throw CmdException.warn(GdText.AUTO_UNSUPPORTED.of(ctx.language()));
+            throw ctx.warn(GdText.AUTO_UNSUPPORTED);
         try {
             return Difficulty.valueOf(value.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw CmdException.warn(GdText.INVALID_DIFFICULTY.of(ctx.language(), value));
+            throw ctx.warn(GdText.INVALID_DIFFICULTY, value);
         }
     }
 
@@ -536,7 +533,7 @@ public class GdCmd implements Cmd {
         try {
             return DemonDifficulty.valueOf(value.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw CmdException.warn(GdText.INVALID_DEMON.of(ctx.language(), value));
+            throw ctx.warn(GdText.INVALID_DEMON, value);
         }
     }
 
@@ -544,7 +541,7 @@ public class GdCmd implements Cmd {
         try {
             return Length.valueOf(value.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw CmdException.warn(GdText.INVALID_LENGTH.of(ctx.language(), value));
+            throw ctx.warn(GdText.INVALID_LENGTH, value);
         }
     }
 
@@ -553,7 +550,7 @@ public class GdCmd implements Cmd {
         try {
             return LevelSearchFilter.Toggle.valueOf(name);
         } catch (IllegalArgumentException e) {
-            throw CmdException.warn(GdText.INVALID_FILTER.of(ctx.language(), value));
+            throw ctx.warn(GdText.INVALID_FILTER, value);
         }
     }
 
