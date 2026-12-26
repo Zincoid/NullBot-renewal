@@ -223,9 +223,9 @@ public class QqHttpClient {
         try {
             HttpResponse<InputStream> response = http.send(request,
                     HttpResponse.BodyHandlers.ofInputStream());
-            if (response.statusCode() < 200 || response.statusCode() >= 300)
-                throw new QqException(response.statusCode(), 0, "QQ media download failed");
             try (InputStream input = response.body()) {
+                if (response.statusCode() < 200 || response.statusCode() >= 300)
+                    throw new QqException(response.statusCode(), 0, "QQ media download failed");
                 byte[] bytes = input.readNBytes(maxBytes + 1);
                 if (bytes.length > maxBytes)
                     throw new QqException("QQ media exceeds " + maxBytes + " bytes");
