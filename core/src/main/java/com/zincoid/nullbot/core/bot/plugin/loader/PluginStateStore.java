@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
 @Slf4j
 final class PluginStateStore {
 
-    private static final String FILE_NAME = "disabled.txt";
+    private static final String DISABLED_FILE = "disabled.txt";
     private static final String IDS_FILE = "plugin-ids.txt";
     private static final Pattern PLUGIN_ID_PATTERN = Pattern.compile("[A-Za-z0-9_-]{1,64}");
 
@@ -54,7 +54,7 @@ final class PluginStateStore {
     }
 
     private void loadDisabled() {
-        Path file = dir.resolve(FILE_NAME);
+        Path file = dir.resolve(DISABLED_FILE);
         try {
             if (!Files.isRegularFile(file)) return;
             for (String line : Files.readAllLines(file, StandardCharsets.UTF_8)) {
@@ -123,10 +123,8 @@ final class PluginStateStore {
                 || !PluginJarName.isValid(jarName)
                 || !PLUGIN_ID_PATTERN.matcher(pluginId).matches()
                 || pluginId.equals(ids.get(jarName))) return;
-        Map<String, String> next = new HashMap<>(ids);
-        next.put(jarName, pluginId);
         ids.put(jarName, pluginId);
-        writeIds(next);
+        writeIds();
     }
 
     /**
@@ -137,11 +135,7 @@ final class PluginStateStore {
      */
     synchronized void removeId(String jarName) {
         load();
-        if (!ids.containsKey(jarName)) return;
-        Map<String, String> next = new HashMap<>(ids);
-        next.remove(jarName);
-        ids.remove(jarName);
-        writeIds(next);
+        if (ids.remove(jarName) != null) writeIds();
     }
 
     /**
@@ -157,41 +151,34 @@ final class PluginStateStore {
         Set<String> next = new HashSet<>(disabled);
         if (value) next.add(jarName);
         else next.remove(jarName);
-        write(next);
+        writeDisabled(next);
         disabled.clear();
         disabled.addAll(next);
     }
 
-    private void write(Set<String> names) {
-        Path file = dir.resolve(FILE_NAME);
+    private void writeDisabled(Set<String> names) {
+        Path file = dir.resolve(DISABLED_FILE);
         try {
-            writeLines(file, "disabled-", names.stream().sorted().toList());
+            writeLines(file, names.stream().sorted().toList());
         } catch (IOException e) {
             throw BotException.internal("Cannot write plugin state: " + file, e);
         }
     }
 
-    private void writeIds(Map<String, String> next) {
+    private void writeIds() {
         Path file = dir.resolve(IDS_FILE);
         try {
-            List<String> lines = next.entrySet().stream()
+            List<String> lines = ids.entrySet().stream()
                     .sorted(Map.Entry.comparingByKey())
                     .map(entry -> entry.getKey() + "=" + entry.getValue())
                     .toList();
-            writeLines(file, "ids-", lines);
+            writeLines(file, lines);
         } catch (IOException e) {
             log.warn("Cannot write plugin ids: {}", file, e);
         }
     }
 
-    private void writeLines(Path file, String prefix, List<String> lines) throws IOException {
-        Files.createDirectories(dir);
-        Path temp = Files.createTempFile(dir, prefix, ".tmp");
-        try {
-            Files.write(temp, lines, StandardCharsets.UTF_8);
-            AtomicFiles.moveReplace(temp, file);
-        } finally {
-            Files.deleteIfExists(temp);
-        }
+    private static void writeLines(Path file, List<String> lines) throws IOException {
+        AtomicFiles.write(file, temp -> Files.write(temp, lines, StandardCharsets.UTF_8));
     }
 }
