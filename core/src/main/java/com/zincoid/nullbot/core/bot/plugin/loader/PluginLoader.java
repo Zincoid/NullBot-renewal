@@ -3,14 +3,12 @@ package com.zincoid.nullbot.core.bot.plugin.loader;
 import com.zincoid.nullbot.core.bot.cmd.CmdRegistry;
 import com.zincoid.nullbot.core.bot.plugin.Plugin;
 import com.zincoid.nullbot.core.bot.plugin.PluginConfigProperties;
-import com.zincoid.nullbot.core.bot.plugin.PluginContext;
 import com.zincoid.nullbot.core.bot.plugin.PluginResources;
 import com.zincoid.nullbot.core.module.ai.tool.ToolRegistry;
 import com.zincoid.nullbot.core.platform.configuration.PluginProperties;
 import com.zincoid.nullbot.core.platform.exception.BotException;
 import com.zincoid.nullbot.core.platform.util.AtomicFiles;
 import jakarta.annotation.PreDestroy;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -29,14 +27,12 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Enumeration;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.ServiceConfigurationError;
 import java.util.ServiceLoader;
-import java.util.Set;
 import java.util.UUID;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
@@ -70,7 +66,7 @@ public class PluginLoader {
 
     private final Path dir;
     private final PluginStateStore state;
-    private final List<LoadedPlugin> loaded = new ArrayList<>();
+    private final Map<String, LoadedPlugin> loaded = new LinkedHashMap<>();
     private final Map<String, String> failures = new HashMap<>();
 
     /**
@@ -124,7 +120,7 @@ public class PluginLoader {
      * @return the loaded plugin statuses
      */
     public synchronized List<PluginStatus> loaded() {
-        return loaded.stream()
+        return loaded.values().stream()
                 .map(LoadedPlugin::status)
                 .sorted(Comparator.comparing(PluginStatus::id))
                 .toList();
@@ -137,14 +133,11 @@ public class PluginLoader {
      * @return the plugin statuses sorted by jar name
      */
     public synchronized List<PluginStatus> list() {
-        Map<String, LoadedPlugin> loadedByJar = new HashMap<>();
-        for (LoadedPlugin item : loaded) loadedByJar.put(item.jarName(), item);
         List<PluginStatus> result = new ArrayList<>();
-        for (LoadedPlugin item : loadedByJar.values()) result.add(item.status());
-        Set<String> seen = new HashSet<>(loadedByJar.keySet());
+        for (LoadedPlugin item : loaded.values()) result.add(item.status());
         for (Path jar : scanJars()) {
             String name = jar.getFileName().toString();
-            if (!seen.add(name)) continue;
+            if (loaded.containsKey(name)) continue;
             String id = state.pluginId(name);
             if (state.isDisabled(name)) {
                 result.add(PluginStatus.disabled(name, id));
@@ -168,7 +161,7 @@ public class PluginLoader {
      */
     public synchronized Optional<Path> dataDir(String jarName) {
         String name = validateJarName(jarName);
-        LoadedPlugin current = findLoaded(name);
+        LoadedPlugin current = loaded.get(name);
         String id = current == null ? state.pluginId(name) : current.id();
         return Optional.ofNullable(id).map(dir::resolve);
     }
@@ -194,8 +187,7 @@ public class PluginLoader {
     public synchronized void enable(String jarName) {
         requireEnabled();
         String name = validateJarName(jarName);
-        LoadedPlugin current = findLoaded(name);
-        if (current != null) {
+        if (loaded.containsKey(name)) {
             state.setDisabled(name, false);
             return;
         }
@@ -215,7 +207,7 @@ public class PluginLoader {
     public synchronized void disable(String jarName) {
         requireEnabled();
         String name = validateJarName(jarName);
-        LoadedPlugin current = findLoaded(name);
+        LoadedPlugin current = loaded.get(name);
         if (current == null && !Files.isRegularFile(jarPath(name)))
             throw BotException.notFound("Plugin not found: " + name);
         state.setDisabled(name, true);
@@ -233,7 +225,7 @@ public class PluginLoader {
     public synchronized void reload(String jarName) {
         requireEnabled();
         String name = validateJarName(jarName);
-        LoadedPlugin current = findLoaded(name);
+        LoadedPlugin current = loaded.get(name);
         if (current == null)
             throw BotException.conflict("Plugin is not loaded: " + name);
         Path jar = jarPath(name);
@@ -267,7 +259,7 @@ public class PluginLoader {
         requireEnabled();
         String name = validateJarName(jarName);
         Path target = jarPath(name);
-        if (findLoaded(name) != null || Files.exists(target))
+        if (loaded.containsKey(name) || Files.exists(target))
             throw BotException.conflict("Plugin already exists: " + name);
         try {
             Files.createDirectories(dir);
@@ -278,7 +270,7 @@ public class PluginLoader {
         try {
             temp = createTempFile(dir, UPLOAD_TEMP_PREFIX);
             Files.copy(source, temp, StandardCopyOption.REPLACE_EXISTING);
-            if (findLoaded(name) != null || Files.exists(target))
+            if (loaded.containsKey(name) || Files.exists(target))
                 throw BotException.conflict("Plugin already exists: " + name);
             AtomicFiles.moveNew(temp, target);
             temp = null;
@@ -299,7 +291,7 @@ public class PluginLoader {
             log.info("Plugin installed: {} ({})", name, status.state());
             return status;
         }
-        PluginStatus status = findLoaded(name).status();
+        PluginStatus status = loaded.get(name).status();
         log.info("Plugin installed: {} ({})", name, status.state());
         return status;
     }
@@ -314,7 +306,7 @@ public class PluginLoader {
     public synchronized boolean delete(String jarName) {
         requireEnabled();
         String name = validateJarName(jarName);
-        LoadedPlugin current = findLoaded(name);
+        LoadedPlugin current = loaded.get(name);
         Path jar = jarPath(name);
         if (current == null && !Files.isRegularFile(jar))
             return false;
@@ -343,71 +335,42 @@ public class PluginLoader {
      */
     @PreDestroy
     public synchronized void unload() {
-        List<LoadedPlugin> snapshot = new ArrayList<>(loaded);
+        List<LoadedPlugin> snapshot = new ArrayList<>(loaded.values());
         for (int i = snapshot.size() - 1; i >= 0; i--) unloadInternal(snapshot.get(i));
     }
 
     private void unloadInternal(LoadedPlugin item) {
         item.contributions().unregister(cmdRegistry, toolRegistry);
         try {
-            item.plugin().stop();
-        } catch (Exception e) {
-            log.warn("Plugin stop failed: {}", item.id(), e);
+            stopQuietly(item.plugin(), item.id());
+        } finally {
+            closeJar(item.loader(), item.jarCopy());
+            loaded.remove(item.jarName());
         }
-        closeQuietly(item.loader());
-        deleteQuietly(item.jarCopy());
-        loaded.remove(item);
         log.info("Plugin unloaded: {}", item.id());
     }
 
     // ════ Load helpers ════════════
 
     private void loadPlugin(String name, Path jar) {
+        LoadedPlugin item;
         try {
-            LoadedPlugin item = loadJar(jar);
-            loaded.add(item);
-            failures.remove(name);
-            log.info("Plugin loaded: [API {}] {} v{} (cmd={}, tool={})",
-                    item.apiVersion(), item.id(), item.version(),
-                    item.cmds().size(), item.tools().size());
-        } catch (BotException e) {
-            failures.put(name, message(e));
-            log.error("Plugin load failed: {} - {}", name, message(e), e);
-            throw e;
-        }
-    }
-
-    private LoadedPlugin loadJar(Path jar) {
-        OpenedPlugin opened = openJar(jar);
-        try {
-            Path dataDir = dir.resolve(opened.id());
-            Files.createDirectories(dataDir);
-            state.setId(opened.jar().name(), opened.id());
-            extractDefaultConfig(opened, dataDir);
-            opened.start(contexts.create(dataDir, opened.loader(), opened.jar().copy()));
-            PluginContributions contributions = PluginContributions.collect(opened.plugin());
-            LoadedPlugin item = new LoadedPlugin(opened.id(), opened.version(), opened.apiVersion(),
-                    opened.jar(), opened.loader(), opened.plugin(), contributions);
-            contributions.register(cmdRegistry, toolRegistry);
-            return item;
+            item = loadJar(jar);
         } catch (Exception | LinkageError | ServiceConfigurationError e) {
-            opened.close();
-            if (e instanceof BotException botException) throw botException;
-            throw BotException.internal("Plugin load failed: " + message(e), e);
+            BotException failure = e instanceof BotException cause
+                    ? cause : BotException.internal("Plugin load failed: " + message(e), e);
+            failures.put(name, message(failure));
+            log.error("Plugin load failed: {} - {}", name, message(failure), failure);
+            throw failure;
         }
+        loaded.put(name, item);
+        failures.remove(name);
+        log.info("Plugin loaded: [API {}] {} v{} (cmd={}, tool={})",
+                item.apiVersion(), item.id(), item.version(),
+                item.cmds().size(), item.tools().size());
     }
 
-    private void extractDefaultConfig(OpenedPlugin opened, Path dataDir) {
-        if (opened.plugin().getClass().getResource(PluginConfigProperties.RESOURCE) == null) return;
-        try {
-            PluginResources.extract(opened.plugin().getClass(),
-                    PluginConfigProperties.RESOURCE, dataDir);
-        } catch (BotException e) {
-            log.warn("Plugin default config unavailable: {}", opened.id(), e);
-        }
-    }
-
-    private OpenedPlugin openJar(Path jar) {
+    private LoadedPlugin loadJar(Path jar) throws IOException {
         URLClassLoader loader = null;
         Path copy = null;
         try {
@@ -419,30 +382,65 @@ public class PluginLoader {
             loader = new URLClassLoader(
                     new URL[]{copy.toUri().toURL()},
                     Plugin.class.getClassLoader());
-            List<Plugin> providers = new ArrayList<>();
-            ServiceLoader.load(Plugin.class, loader).forEach(providers::add);
-            if (providers.isEmpty())
-                throw BotException.invalid("Plugin provider missing");
-            if (providers.size() > 1)
-                throw BotException.invalid("Multiple plugin providers in one jar");
-            Plugin plugin = providers.getFirst();
-            String id = plugin.id();
-            if (id == null || !PLUGIN_ID_PATTERN.matcher(id).matches())
-                throw BotException.invalid("Invalid plugin id: " + id);
-            if (loaded.stream().anyMatch(item -> item.id().equals(id)))
-                throw BotException.conflict("Duplicate plugin id: " + id);
-            String apiVersion = plugin.apiVersion();
-            if (!supportsApi(apiVersion))
-                throw BotException.invalid("Unsupported apiVersion for " + jar.getFileName()
-                        + ": '" + apiVersion + "', host API " + API_MAJOR + "." + API_MINOR);
             PluginJar jarInfo = new PluginJar(jar.getFileName().toString(), copy, modified, size);
-            return new OpenedPlugin(id, plugin.version(), apiVersion, jarInfo, loader, plugin);
-        } catch (Exception | LinkageError | ServiceConfigurationError e) {
-            closeQuietly(loader);
-            deleteQuietly(copy);
-            if (e instanceof BotException botException) throw botException;
-            throw BotException.internal("Plugin load failed: " + message(e), e);
+            return startAndRegister(jarInfo, loader);
+        } catch (IOException | RuntimeException | Error e) {
+            closeJar(loader, copy);
+            throw e;
         }
+    }
+
+    private LoadedPlugin startAndRegister(PluginJar jar, URLClassLoader loader) throws IOException {
+        Plugin plugin = loadProvider(loader);
+        String id = plugin.id();
+        if (id == null || !PLUGIN_ID_PATTERN.matcher(id).matches())
+            throw BotException.invalid("Invalid plugin id: " + id);
+        if (loaded.values().stream().anyMatch(item -> item.id().equals(id)))
+            throw BotException.conflict("Duplicate plugin id: " + id);
+        String apiVersion = plugin.apiVersion();
+        if (!supportsApi(apiVersion))
+            throw BotException.invalid("Unsupported apiVersion for " + jar.name()
+                    + ": '" + apiVersion + "', host API " + API_MAJOR + "." + API_MINOR);
+        String version = plugin.version();
+
+        Path dataDir = dir.resolve(id);
+        Files.createDirectories(dataDir);
+        state.setId(jar.name(), id);
+        extractDefaultConfig(plugin.getClass(), id, dataDir);
+        plugin.start(contexts.create(dataDir, loader, jar.copy()));
+
+        try {
+            PluginContributions contributions = PluginContributions.collect(plugin);
+            LoadedPlugin item = new LoadedPlugin(id, version, apiVersion, jar, loader, plugin, contributions);
+            contributions.register(cmdRegistry, toolRegistry);
+            return item;
+        } catch (RuntimeException | Error e) {
+            stopQuietly(plugin, id);
+            throw e;
+        }
+    }
+
+    private static void extractDefaultConfig(Class<?> type, String id, Path dataDir) {
+        if (type.getResource(PluginConfigProperties.RESOURCE) == null) return;
+        try {
+            PluginResources.extract(type, PluginConfigProperties.RESOURCE, dataDir);
+        } catch (BotException e) {
+            log.warn("Plugin default config unavailable: {}", id, e);
+        }
+    }
+
+    private static Plugin loadProvider(ClassLoader loader) {
+        var providers = ServiceLoader.load(Plugin.class, loader)
+                .stream()
+                .limit(2)
+                .toList();
+
+        if (providers.isEmpty())
+            throw BotException.invalid("Plugin provider missing");
+        if (providers.size() > 1)
+            throw BotException.invalid("Multiple plugin providers in one jar");
+
+        return providers.getFirst().get();
     }
 
     private static boolean supportsApi(String version) {
@@ -455,64 +453,6 @@ public class PluginLoader {
             return major == API_MAJOR && minor <= API_MINOR;
         } catch (NumberFormatException e) {
             return false;
-        }
-    }
-
-    /**
-     * 已打开但未注册的插件：JAR、类加载器与插件实例，加载失败时统一关闭。
-     * <p>Opened but unregistered plugin: jar, classloader, and plugin instance, closed uniformly on load failure.</p>
-     */
-    @RequiredArgsConstructor
-    private static final class OpenedPlugin implements AutoCloseable {
-
-        private final String id;
-        private final String version;
-        private final String apiVersion;
-        private final PluginJar jar;
-        private final URLClassLoader loader;
-        private final Plugin plugin;
-        private boolean started;
-
-        String id() {
-            return id;
-        }
-
-        String version() {
-            return version;
-        }
-
-        String apiVersion() {
-            return apiVersion;
-        }
-
-        PluginJar jar() {
-            return jar;
-        }
-
-        URLClassLoader loader() {
-            return loader;
-        }
-
-        Plugin plugin() {
-            return plugin;
-        }
-
-        void start(PluginContext context) {
-            plugin.start(context);
-            started = true;
-        }
-
-        @Override
-        public void close() {
-            if (started) {
-                try {
-                    plugin.stop();
-                } catch (Exception e) {
-                    log.warn("Plugin stop failed after load error: {}", id, e);
-                }
-            }
-            closeQuietly(loader);
-            deleteQuietly(jar.copy());
         }
     }
 
@@ -542,7 +482,7 @@ public class PluginLoader {
         for (Path jar : jars) byName.put(jar.getFileName().toString(), jar);
 
         int unloaded = 0;
-        List<LoadedPlugin> snapshot = new ArrayList<>(loaded);
+        List<LoadedPlugin> snapshot = new ArrayList<>(loaded.values());
         for (int i = snapshot.size() - 1; i >= 0; i--) {
             LoadedPlugin item = snapshot.get(i);
             Path source = byName.get(item.jarName());
@@ -565,7 +505,7 @@ public class PluginLoader {
                 log.info("Plugin disabled: {}", name);
                 continue;
             }
-            if (findLoaded(name) != null) continue;
+            if (loaded.containsKey(name)) continue;
             Path source = entry.getValue();
             if (!Files.isRegularFile(source)) {
                 failures.remove(name);
@@ -649,13 +589,6 @@ public class PluginLoader {
         return jarName;
     }
 
-    private LoadedPlugin findLoaded(String jarName) {
-        return loaded.stream()
-                .filter(item -> item.jarName().equals(jarName))
-                .findFirst()
-                .orElse(null);
-    }
-
     private void requireEnabled() {
         if (!properties.isEnabled())
             throw BotException.unavailable("Plugin loading is disabled");
@@ -666,12 +599,21 @@ public class PluginLoader {
         return message == null || message.isBlank() ? e.getClass().getSimpleName() : message;
     }
 
-    private static void closeQuietly(URLClassLoader loader) {
-        if (loader == null) return;
+    private static void stopQuietly(Plugin plugin, String id) {
         try {
-            loader.close();
+            plugin.stop();
+        } catch (Exception | LinkageError | ServiceConfigurationError e) {
+            log.warn("Plugin stop failed: {}", id, e);
+        }
+    }
+
+    private static void closeJar(URLClassLoader loader, Path copy) {
+        try {
+            if (loader != null) loader.close();
         } catch (IOException e) {
             log.warn("Plugin classloader close failed", e);
+        } finally {
+            deleteQuietly(copy);
         }
     }
 
