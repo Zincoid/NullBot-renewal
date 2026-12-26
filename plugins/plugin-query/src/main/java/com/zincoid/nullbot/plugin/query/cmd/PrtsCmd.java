@@ -3,7 +3,6 @@ package com.zincoid.nullbot.plugin.query.cmd;
 import com.zincoid.nullbot.core.bot.cmd.Cmd;
 import com.zincoid.nullbot.core.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.core.bot.cmd.CmdContext;
-import com.zincoid.nullbot.core.bot.cmd.CmdException;
 import com.zincoid.nullbot.core.bot.cmd.CmdMapping;
 import com.zincoid.nullbot.spi.event.GroupMsgEvent;
 import com.zincoid.nullbot.spi.event.PrivateMsgEvent;
@@ -48,7 +47,7 @@ public class PrtsCmd implements Cmd {
     private void handle(CmdContext ctx, CmdArgs args) {
         String first = args.next("");
         if (first.isBlank())
-            throw CmdException.warn(QueryText.PRTS_MISSING_KEYWORD.of(ctx.language()));
+            throw ctx.warn(QueryText.PRTS_MISSING_KEYWORD);
         Option option = Option.from(first);
         String keyword;
         if (option != null) {
@@ -58,14 +57,14 @@ public class PrtsCmd implements Cmd {
             keyword = (first + " " + args.rest("")).trim();
         }
         if (keyword.isEmpty())
-            throw CmdException.warn(QueryText.PRTS_MISSING_KEYWORD.of(ctx.language()));
+            throw ctx.warn(QueryText.PRTS_MISSING_KEYWORD);
 
         Document document;
         try {
             document = service.document(keyword);
         } catch (QueryException e) {
             log.warn("PRTS query failed: {}", keyword, e);
-            throw CmdException.warn(QueryText.PRTS_QUERY_FAILED.of(ctx.language()));
+            throw ctx.warn(QueryText.PRTS_QUERY_FAILED);
         }
 
         String body = switch (option) {
@@ -76,8 +75,7 @@ public class PrtsCmd implements Cmd {
             case PARADOX -> sectionText(document, "悖论模拟");
         };
         if (body == null || body.isBlank())
-            throw CmdException.warn(QueryText.PRTS_SECTION_NOT_FOUND.of(
-                    ctx.language(), option.label(ctx.language())));
+            throw ctx.warn(QueryText.PRTS_SECTION_NOT_FOUND, option.label(ctx.language()));
 
         String header = "PRTS " + keyword;
         if (option != Option.SUMMARY) header += " [" + option.label(ctx.language()) + "]";
@@ -88,11 +86,10 @@ public class PrtsCmd implements Cmd {
     // ════ Extract ═════════════════
 
     private static String summaryText(CmdContext ctx, Document document) {
-        Language language = ctx.language();
         StringBuilder summary = new StringBuilder();
-        append(summary, QueryText.PRTS_TRAITS.of(language), sectionText(document, "特性"));
-        append(summary, QueryText.PRTS_STATS.of(language), sectionText(document, "属性"));
-        append(summary, QueryText.PRTS_TALENTS.of(language), sectionText(document, "天赋"));
+        append(summary, ctx.render(QueryText.PRTS_TRAITS), sectionText(document, "特性"));
+        append(summary, ctx.render(QueryText.PRTS_STATS), sectionText(document, "属性"));
+        append(summary, ctx.render(QueryText.PRTS_TALENTS), sectionText(document, "天赋"));
         if (!summary.isEmpty()) return summary.toString();
         return sectionText(document, "干员信息", true);
     }
@@ -173,7 +170,7 @@ public class PrtsCmd implements Cmd {
 
     private static String truncate(CmdContext ctx, String text) {
         if (text.length() <= MAX_TEXT) return text;
-        return text.substring(0, MAX_TEXT) + QueryText.PRTS_TRUNCATED.of(ctx.language());
+        return text.substring(0, MAX_TEXT) + ctx.render(QueryText.PRTS_TRUNCATED);
     }
 
     // ════ Options ═════════════════

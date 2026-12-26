@@ -5,7 +5,6 @@ import com.zincoid.nullbot.plugin.game.service.GameResources;
 import com.zincoid.nullbot.core.bot.cmd.Cmd;
 import com.zincoid.nullbot.core.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.core.bot.cmd.CmdContext;
-import com.zincoid.nullbot.core.bot.cmd.CmdException;
 import com.zincoid.nullbot.core.bot.cmd.CmdMapping;
 import com.zincoid.nullbot.core.bot.input.InputMode;
 import com.zincoid.nullbot.core.bot.input.InputResult;
@@ -58,22 +57,22 @@ public class GuessCmd implements Cmd {
         String prefix = context.config().getString(Conf.CMD_PREFIX);
         if (args.hasOpt("forfeit", "f")) {
             if (!games.containsKey(groupId))
-                throw CmdException.info(GameText.GUESS_NOT_PLAYING.of(ctx.language()));
+                throw ctx.info(GameText.GUESS_NOT_PLAYING);
             context.inputs().cancelWait(InputMode.GS, groupId);
             log.info("Guess forfeited: group={}", groupId);
             return;
         }
         if (games.containsKey(groupId))
-            throw CmdException.info(GameText.GUESS_ALREADY_PLAYING.of(ctx.language()));
+            throw ctx.info(GameText.GUESS_ALREADY_PLAYING);
 
         Guess guess = create(ctx, args);
         if (games.putIfAbsent(groupId, guess) != null)
-            throw CmdException.info(GameText.GUESS_ALREADY_PLAYING.of(ctx.language()));
+            throw ctx.info(GameText.GUESS_ALREADY_PLAYING);
         try {
             ctx.send(MsgContent.builder()
-                    .text(GameText.GUESS_START.of(ctx.language()))
+                    .text(ctx.render(GameText.GUESS_START))
                     .imageBase64(guess.cropped)
-                    .text(GameText.GUESS_HINT.of(ctx.language(), prefix, prefix, prefix))
+                    .text(ctx.render(GameText.GUESS_HINT, prefix, prefix, prefix))
                     .build());
             log.info("Guess started: group={}, answer={}", groupId, guess.answer);
             play(ctx, groupId, guess, prefix);
@@ -93,14 +92,14 @@ public class GuessCmd implements Cmd {
                     InputMode.GS, groupId, pattern, WAIT_TIMEOUT_SECONDS);
             if (inputs.isEmpty() || forfeit.equals(inputs.getFirst().message().trim())) {
                 end(ctx, groupId, guess,
-                        GameText.GUESS_END.of(ctx.language(), guess.answer));
+                        ctx.render(GameText.GUESS_END, guess.answer));
                 return;
             }
             InputResult input = inputs.getFirst();
             String answer = input.message().substring(prefix.length()).trim();
             if (guess.answer.equals(answer)) {
                 ctx.send(MsgContent.builder()
-                        .text(GameText.GUESS_CORRECT.of(ctx.language(),
+                        .text(ctx.render(GameText.GUESS_CORRECT,
                                 nickname(ctx, input.userId()), guess.answer, guess.times))
                         .image(guess.resource.path().toUri().toString())
                         .build());
@@ -109,12 +108,12 @@ public class GuessCmd implements Cmd {
             }
             ctx.send(MsgContent.builder()
                     .at(input.userId())
-                    .text(GameText.GUESS_WRONG.of(ctx.language()))
+                    .text(ctx.render(GameText.GUESS_WRONG))
                     .build());
             log.info("Guess wrong: group={}, user={}", groupId, input.userId());
         }
         end(ctx, groupId, guess,
-                GameText.GUESS_FAIL.of(ctx.language(), MAX_RETRIES, guess.answer));
+                ctx.render(GameText.GUESS_FAIL, MAX_RETRIES, guess.answer));
     }
 
     private void end(CmdContext ctx, String groupId, Guess guess, String text) {
@@ -131,7 +130,7 @@ public class GuessCmd implements Cmd {
         String keyword = args.rest("").trim();
         GameResources.Resource resource = resources.random(keyword);
         if (resource == null)
-            throw CmdException.info(GameText.GUESS_NO_IMAGES.of(ctx.language()));
+            throw ctx.info(GameText.GUESS_NO_IMAGES);
         return new Guess(resource, resource.character(), crop(ctx, resource));
     }
 
@@ -142,10 +141,10 @@ public class GuessCmd implements Cmd {
         try {
             image = ImageIO.read(resource.path().toFile());
         } catch (IOException | RuntimeException e) {
-            throw CmdException.warn(GameText.GUESS_CROP_FAILED.of(ctx.language()));
+            throw ctx.warn(GameText.GUESS_CROP_FAILED);
         }
         if (image == null)
-            throw CmdException.warn(GameText.GUESS_CROP_FAILED.of(ctx.language()));
+            throw ctx.warn(GameText.GUESS_CROP_FAILED);
 
         int width = image.getWidth();
         int height = image.getHeight();
@@ -165,7 +164,7 @@ public class GuessCmd implements Cmd {
             if (transparentRatio(sub) <= TRANSPARENT_RATIO)
                 return encode(ctx, sub);
         }
-        throw CmdException.warn(GameText.GUESS_CROP_FAILED.of(ctx.language()));
+        throw ctx.warn(GameText.GUESS_CROP_FAILED);
     }
 
     private static String encode(CmdContext ctx, BufferedImage image) {
@@ -174,7 +173,7 @@ public class GuessCmd implements Cmd {
                 throw new IOException("No PNG writer");
             return Base64.getEncoder().encodeToString(out.toByteArray());
         } catch (IOException e) {
-            throw CmdException.warn(GameText.GUESS_CROP_FAILED.of(ctx.language()));
+            throw ctx.warn(GameText.GUESS_CROP_FAILED);
         }
     }
 

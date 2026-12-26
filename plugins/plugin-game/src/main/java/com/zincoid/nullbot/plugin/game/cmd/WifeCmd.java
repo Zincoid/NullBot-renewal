@@ -5,7 +5,6 @@ import com.zincoid.nullbot.plugin.game.service.GameResources;
 import com.zincoid.nullbot.core.bot.cmd.Cmd;
 import com.zincoid.nullbot.core.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.core.bot.cmd.CmdContext;
-import com.zincoid.nullbot.core.bot.cmd.CmdException;
 import com.zincoid.nullbot.core.bot.cmd.CmdMapping;
 import com.zincoid.nullbot.core.bot.plugin.PluginContext;
 import com.zincoid.nullbot.spi.event.GroupMsgEvent;
@@ -71,7 +70,7 @@ public class WifeCmd implements Cmd {
                 .filter(member -> !member.userId().equals(event.selfId()))
                 .toList();
         if (members.isEmpty())
-            throw CmdException.info(GameText.WIFE_NO_MEMBERS.of(ctx.language()));
+            throw ctx.info(GameText.WIFE_NO_MEMBERS);
         setMember(ctx, event, members.get(
                 ThreadLocalRandom.current().nextInt(members.size())).userId());
     }
@@ -87,8 +86,8 @@ public class WifeCmd implements Cmd {
     private void sendMember(CmdContext ctx, GroupMsgEvent event, Pick pick, boolean picked) {
         MsgContent.Builder builder = MsgContent.builder()
                 .at(event.userId())
-                .text((picked ? GameText.WIFE_MEMBER_ALREADY : GameText.WIFE_MEMBER_PICKED)
-                        .of(ctx.language(), pick.name(), pick.id()));
+                .text(ctx.render(picked ? GameText.WIFE_MEMBER_ALREADY : GameText.WIFE_MEMBER_PICKED,
+                        pick.name(), pick.id()));
         if (pick.image() != null) builder.image(pick.image());
         ctx.send(builder.build());
     }
@@ -110,7 +109,7 @@ public class WifeCmd implements Cmd {
             throw ctx.warn(Text.ARG_MALFORMED);
         GameResources.Resource wife = resources.random(keyword);
         if (wife == null)
-            throw CmdException.info(GameText.WIFE_NO_RESULT.of(ctx.language()));
+            throw ctx.info(GameText.WIFE_NO_RESULT);
         Pick pick = new Pick(wife.path().toString(), wife.character(),
                 wife.path().toUri().toString(), wife.category(), LocalDate.now());
         animePicks.put(event.userId(), pick);
@@ -120,8 +119,8 @@ public class WifeCmd implements Cmd {
 
     private void sendAnime(CmdContext ctx, GroupMsgEvent event, Pick pick, boolean picked) {
         String text = picked
-                ? GameText.WIFE_ANIME_ALREADY.of(ctx.language(), pick.name())
-                : GameText.WIFE_ANIME_PICKED.of(ctx.language(), pick.category(), pick.name());
+                ? ctx.render(GameText.WIFE_ANIME_ALREADY, pick.name())
+                : ctx.render(GameText.WIFE_ANIME_PICKED, pick.category(), pick.name());
         MsgContent.Builder builder = MsgContent.builder()
                 .at(event.userId())
                 .text(text);
@@ -133,7 +132,7 @@ public class WifeCmd implements Cmd {
 
     private void requireManager(CmdContext ctx, String userId) {
         if (context.users().getAccess(userId).getValue() < Access.MANAGER.getValue())
-            throw CmdException.warn(GameText.WIFE_NOT_ALLOWED.of(ctx.language()));
+            throw ctx.warn(GameText.WIFE_NOT_ALLOWED);
     }
 
     private static String optValue(CmdContext ctx, CmdArgs args, String name, String alias) {

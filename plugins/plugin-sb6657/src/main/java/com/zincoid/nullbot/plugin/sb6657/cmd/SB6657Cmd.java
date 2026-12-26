@@ -3,7 +3,6 @@ package com.zincoid.nullbot.plugin.sb6657.cmd;
 import com.zincoid.nullbot.core.bot.cmd.Cmd;
 import com.zincoid.nullbot.core.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.core.bot.cmd.CmdContext;
-import com.zincoid.nullbot.core.bot.cmd.CmdException;
 import com.zincoid.nullbot.core.bot.cmd.CmdMapping;
 import com.zincoid.nullbot.spi.event.GroupMsgEvent;
 import com.zincoid.nullbot.spi.event.PrivateMsgEvent;
@@ -46,9 +45,9 @@ public class SB6657Cmd implements Cmd {
             data = fetch();
         } catch (SB6657Exception e) {
             log.warn("SB6657 request failed", e);
-            throw CmdException.warn(Thread.currentThread().isInterrupted()
-                    ? SB6657Text.INTERRUPTED.of(ctx.language())
-                    : SB6657Text.REQUEST_FAILED.of(ctx.language()));
+            throw ctx.warn(Thread.currentThread().isInterrupted()
+                    ? SB6657Text.INTERRUPTED
+                    : SB6657Text.REQUEST_FAILED);
         }
         ctx.send(data.barrage());
         log.info("SB6657 sent: id={}", data.id());

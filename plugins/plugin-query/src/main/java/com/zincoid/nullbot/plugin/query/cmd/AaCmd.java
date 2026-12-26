@@ -3,7 +3,6 @@ package com.zincoid.nullbot.plugin.query.cmd;
 import com.zincoid.nullbot.core.bot.cmd.Cmd;
 import com.zincoid.nullbot.core.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.core.bot.cmd.CmdContext;
-import com.zincoid.nullbot.core.bot.cmd.CmdException;
 import com.zincoid.nullbot.core.bot.cmd.CmdMapping;
 import com.zincoid.nullbot.spi.event.GroupMsgEvent;
 import com.zincoid.nullbot.spi.event.PrivateMsgEvent;
@@ -51,20 +50,19 @@ public class AaCmd implements Cmd {
         String option = args.next("智能");
         AaMetric metric = AaMetric.from(option);
         if (metric == null)
-            throw CmdException.warn(
-                    QueryText.AA_UNKNOWN_METRIC.of(ctx.language(), option));
+            throw ctx.warn(QueryText.AA_UNKNOWN_METRIC, option);
         int limit = limit(ctx, args);
         if (config.aaApiKey().isBlank())
-            throw CmdException.warn(QueryText.AA_NO_API_KEY.of(ctx.language()));
+            throw ctx.warn(QueryText.AA_NO_API_KEY);
         List<AaModel> models;
         try {
             models = service.top(metric, limit);
         } catch (QueryException e) {
             log.warn("AA query failed", e);
-            throw CmdException.warn(QueryText.AA_QUERY_FAILED.of(ctx.language()));
+            throw ctx.warn(QueryText.AA_QUERY_FAILED);
         }
         if (models.isEmpty()) {
-            ctx.send(QueryText.AA_NO_DATA.of(ctx.language()));
+            ctx.send(QueryText.AA_NO_DATA);
             return;
         }
         ctx.send(format(ctx, metric, models));
@@ -87,20 +85,19 @@ public class AaCmd implements Cmd {
     }
 
     private static String value(CmdContext ctx, AaMetric metric, AaModel model) {
-        Language language = ctx.language();
         return switch (metric) {
-            case INTELLIGENCE -> QueryText.AA_INTELLIGENCE.of(language)
+            case INTELLIGENCE -> ctx.render(QueryText.AA_INTELLIGENCE)
                     + " " + number(model.intelligence());
             case HISTORY -> model.releaseDate() + " · "
-                    + QueryText.AA_INTELLIGENCE.of(language) + " " + number(model.intelligence());
-            case VALUE -> QueryText.AA_INTELLIGENCE.of(language) + " " + number(model.intelligence())
-                    + " · " + QueryText.AA_COST.of(language) + " " + moneyCost(model.costPerTask());
+                    + ctx.render(QueryText.AA_INTELLIGENCE) + " " + number(model.intelligence());
+            case VALUE -> ctx.render(QueryText.AA_INTELLIGENCE) + " " + number(model.intelligence())
+                    + " · " + ctx.render(QueryText.AA_COST) + " " + moneyCost(model.costPerTask());
             case SPEED -> number(model.outputSpeed()) + " tok/s";
-            case CODING -> QueryText.AA_CODING.of(language)
+            case CODING -> ctx.render(QueryText.AA_CODING)
                     + " " + number(model.coding());
-            case COST -> moneyCost(model.costPerTask()) + QueryText.AA_PER_TASK.of(language);
-            case PRICING -> QueryText.AA_INPUT.of(language) + " " + money(model.inputPrice())
-                    + " · " + QueryText.AA_OUTPUT.of(language) + " " + money(model.outputPrice());
+            case COST -> moneyCost(model.costPerTask()) + ctx.render(QueryText.AA_PER_TASK);
+            case PRICING -> ctx.render(QueryText.AA_INPUT) + " " + money(model.inputPrice())
+                    + " · " + ctx.render(QueryText.AA_OUTPUT) + " " + money(model.outputPrice());
         };
     }
 
@@ -127,7 +124,7 @@ public class AaCmd implements Cmd {
         try {
             return Math.clamp(Integer.parseInt(raw), 1, MAX_LIMIT);
         } catch (NumberFormatException e) {
-            throw CmdException.warn(QueryText.AA_MALFORMED_COUNT.of(ctx.language(), raw));
+            throw ctx.warn(QueryText.AA_MALFORMED_COUNT, raw);
         }
     }
 

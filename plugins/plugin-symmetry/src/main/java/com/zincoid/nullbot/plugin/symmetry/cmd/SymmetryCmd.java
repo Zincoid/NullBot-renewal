@@ -3,7 +3,6 @@ package com.zincoid.nullbot.plugin.symmetry.cmd;
 import com.zincoid.nullbot.core.bot.cmd.Cmd;
 import com.zincoid.nullbot.core.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.core.bot.cmd.CmdContext;
-import com.zincoid.nullbot.core.bot.cmd.CmdException;
 import com.zincoid.nullbot.core.bot.cmd.CmdMapping;
 import com.zincoid.nullbot.spi.event.GroupMsgEvent;
 import com.zincoid.nullbot.spi.event.PrivateMsgEvent;
@@ -84,9 +83,9 @@ public class SymmetryCmd implements Cmd {
             }
         }
         if (sources.isEmpty()) {
-            throw CmdException.warn((replyId != null
+            throw ctx.warn(replyId != null
                     ? SymmetryText.NO_IMAGE_IN_REPLY
-                    : SymmetryText.MISSING_SOURCE).of(ctx.language()));
+                    : SymmetryText.MISSING_SOURCE);
         }
         int sent = 0;
         for (String source : sources) {
@@ -100,7 +99,7 @@ public class SymmetryCmd implements Cmd {
             }
         }
         if (sent == 0)
-            throw CmdException.warn(SymmetryText.IMAGE_FAILED.of(ctx.language()));
+            throw ctx.warn(SymmetryText.IMAGE_FAILED);
         log.info("Symmetry sent: mode={}, images={}", mode, sent);
     }
 
@@ -112,7 +111,7 @@ public class SymmetryCmd implements Cmd {
             detail = ctx.client().getMsg(replyId);
         } catch (RuntimeException e) {
             log.warn("Cannot read replied message: {}", replyId, e);
-            throw CmdException.warn(SymmetryText.READ_FAILED.of(ctx.language()));
+            throw ctx.warn(SymmetryText.READ_FAILED);
         }
         return detail.content().segments().stream()
                 .filter(MsgSegment.Image.class::isInstance)
@@ -128,10 +127,10 @@ public class SymmetryCmd implements Cmd {
             info = ctx.client().getUserInfo(userId);
         } catch (RuntimeException e) {
             log.warn("Cannot fetch avatar: {}", userId, e);
-            throw CmdException.warn(SymmetryText.AVATAR_FAILED.of(ctx.language()));
+            throw ctx.warn(SymmetryText.AVATAR_FAILED);
         }
         if (info == null || info.avatar() == null || info.avatar().isBlank())
-            throw CmdException.warn(SymmetryText.NO_AVATAR.of(ctx.language()));
+            throw ctx.warn(SymmetryText.NO_AVATAR);
         return info.avatar();
     }
 

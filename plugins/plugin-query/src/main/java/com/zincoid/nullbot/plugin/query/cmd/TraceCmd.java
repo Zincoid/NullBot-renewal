@@ -3,7 +3,6 @@ package com.zincoid.nullbot.plugin.query.cmd;
 import com.zincoid.nullbot.core.bot.cmd.Cmd;
 import com.zincoid.nullbot.core.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.core.bot.cmd.CmdContext;
-import com.zincoid.nullbot.core.bot.cmd.CmdException;
 import com.zincoid.nullbot.core.bot.cmd.CmdMapping;
 import com.zincoid.nullbot.spi.event.GroupMsgEvent;
 import com.zincoid.nullbot.spi.event.PrivateMsgEvent;
@@ -46,16 +45,16 @@ public class TraceCmd implements Cmd {
 
     private void handle(CmdContext ctx, String replyId, CmdArgs args) {
         if (replyId == null)
-            throw CmdException.warn(QueryText.TRACE_MISSING_IMAGE.of(ctx.language()));
+            throw ctx.warn(QueryText.TRACE_MISSING_IMAGE);
         if (config.sauceNaoApiKey().isBlank())
-            throw CmdException.warn(QueryText.TRACE_NO_API_KEY.of(ctx.language()));
+            throw ctx.warn(QueryText.TRACE_NO_API_KEY);
         int count = count(ctx, args);
         MsgDetail detail;
         try {
             detail = ctx.client().getMsg(replyId);
         } catch (RuntimeException e) {
             log.warn("Cannot read replied message: {}", replyId, e);
-            throw CmdException.warn(QueryText.TRACE_READ_FAILED.of(ctx.language()));
+            throw ctx.warn(QueryText.TRACE_READ_FAILED);
         }
         MsgSegment.Image image = detail.content().segments().stream()
                 .filter(MsgSegment.Image.class::isInstance)
@@ -63,17 +62,17 @@ public class TraceCmd implements Cmd {
                 .findFirst()
                 .orElse(null);
         if (image == null)
-            throw CmdException.warn(QueryText.TRACE_NO_IMAGE.of(ctx.language()));
+            throw ctx.warn(QueryText.TRACE_NO_IMAGE);
 
         List<TraceService.TraceResult> results;
         try {
             results = service.search(image.url(), count);
         } catch (QueryException e) {
             log.warn("Trace query failed", e);
-            throw CmdException.warn(QueryText.TRACE_FAILED.of(ctx.language()));
+            throw ctx.warn(QueryText.TRACE_FAILED);
         }
         if (results.isEmpty())
-            throw CmdException.info(QueryText.TRACE_NO_MATCHES.of(ctx.language()));
+            throw ctx.info(QueryText.TRACE_NO_MATCHES);
 
         for (TraceService.TraceResult result : results) {
             MsgContent.Builder builder = MsgContent.builder().text(format(ctx, result));
@@ -92,24 +91,22 @@ public class TraceCmd implements Cmd {
         try {
             return Math.clamp(Integer.parseInt(raw), 1, 5);
         } catch (NumberFormatException e) {
-            throw CmdException.warn(
-                    QueryText.TRACE_MALFORMED_COUNT.of(ctx.language(), raw));
+            throw ctx.warn(QueryText.TRACE_MALFORMED_COUNT, raw);
         }
     }
 
     private static String format(CmdContext ctx, TraceService.TraceResult result) {
-        Language language = ctx.language();
         StringBuilder text = new StringBuilder()
-                .append(QueryText.TRACE_SIMILARITY.of(language)).append(": ")
+                .append(ctx.render(QueryText.TRACE_SIMILARITY)).append(": ")
                 .append(result.similarity()).append('%')
-                .append('\n').append(QueryText.TRACE_SOURCE.of(language)).append(": ")
+                .append('\n').append(ctx.render(QueryText.TRACE_SOURCE)).append(": ")
                 .append(result.source())
-                .append('\n').append(QueryText.TRACE_TITLE.of(language)).append(": ")
+                .append('\n').append(ctx.render(QueryText.TRACE_TITLE)).append(": ")
                 .append(result.title())
-                .append('\n').append(QueryText.TRACE_AUTHOR.of(language)).append(": ")
+                .append('\n').append(ctx.render(QueryText.TRACE_AUTHOR)).append(": ")
                 .append(result.author());
         if (result.url() != null && !result.url().isBlank())
-            text.append('\n').append(QueryText.TRACE_LINK.of(language)).append(": ")
+            text.append('\n').append(ctx.render(QueryText.TRACE_LINK)).append(": ")
                     .append(result.url());
         return text.toString();
     }

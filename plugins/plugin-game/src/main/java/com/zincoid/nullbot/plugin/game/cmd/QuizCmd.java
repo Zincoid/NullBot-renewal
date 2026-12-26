@@ -4,7 +4,6 @@ import com.zincoid.nullbot.plugin.game.GameText;
 import com.zincoid.nullbot.core.bot.cmd.Cmd;
 import com.zincoid.nullbot.core.bot.cmd.CmdArgs;
 import com.zincoid.nullbot.core.bot.cmd.CmdContext;
-import com.zincoid.nullbot.core.bot.cmd.CmdException;
 import com.zincoid.nullbot.core.bot.cmd.CmdMapping;
 import com.zincoid.nullbot.core.bot.input.InputMode;
 import com.zincoid.nullbot.core.bot.input.InputResult;
@@ -65,25 +64,22 @@ public class QuizCmd implements Cmd {
     public void run(CmdContext ctx, GroupMsgEvent event, CmdArgs args) {
         String userId = event.userId();
         if (!inGame.add(userId))
-            throw CmdException.info(GameText.QUIZ_ALREADY_IN_GAME.of(ctx.language()));
+            throw ctx.info(GameText.QUIZ_ALREADY_IN_GAME);
         try {
-            String topic = args.rest(GameText.QUIZ_DEFAULT_TOPIC.of(ctx.language())).trim();
-            ctx.send(GameText.QUIZ_GENERATING.of(ctx.language()));
+            String topic = args.rest(ctx.render(GameText.QUIZ_DEFAULT_TOPIC)).trim();
+            ctx.send(GameText.QUIZ_GENERATING);
             QuizData data = generate(ctx, topic);
-            String question = GameText.QUIZ_QUESTION.of(
-                    ctx.language(), data.question(), data.timeout());
+            String question = ctx.render(GameText.QUIZ_QUESTION, data.question(), data.timeout());
             ctx.send(MsgContent.builder().at(userId).text(question).build());
             List<InputResult> inputs = context.inputs().request(
                     InputMode.PS, userId, "[A-Za-z]", data.timeout());
             if (inputs.isEmpty()) {
-                ctx.send(GameText.QUIZ_TIMEOUT.of(
-                        ctx.language(), event.nickname(), data.answer()));
+                ctx.send(GameText.QUIZ_TIMEOUT, event.nickname(), data.answer());
                 return;
             }
             if (data.answer().equalsIgnoreCase(inputs.getFirst().message()))
-                ctx.send(GameText.QUIZ_CORRECT.of(ctx.language(), event.nickname()));
-            else ctx.send(GameText.QUIZ_WRONG.of(
-                    ctx.language(), event.nickname(), data.answer()));
+                ctx.send(GameText.QUIZ_CORRECT, event.nickname());
+            else ctx.send(GameText.QUIZ_WRONG, event.nickname(), data.answer());
         } finally {
             inGame.remove(userId);
         }
@@ -92,7 +88,7 @@ public class QuizCmd implements Cmd {
     // ════ Helpers ═════════════════
 
     private QuizData generate(CmdContext ctx, String topic) {
-        String language = GameText.QUIZ_LANGUAGE_NAME.of(ctx.language());
+        String language = ctx.render(GameText.QUIZ_LANGUAGE_NAME);
         ModelRes res;
         try {
             res = context.model().invoke(ModelReq.of(
@@ -101,28 +97,28 @@ public class QuizCmd implements Cmd {
                     MAX_TOKENS));
         } catch (RuntimeException e) {
             log.warn("Quiz generation failed: {}", e.getMessage());
-            throw CmdException.warn(GameText.QUIZ_GENERATE_FAILED.of(ctx.language()));
+            throw ctx.warn(GameText.QUIZ_GENERATE_FAILED);
         }
         String raw = res.content();
         if (raw == null || raw.isBlank())
-            throw CmdException.warn(GameText.QUIZ_EMPTY_RESPONSE.of(ctx.language()));
+            throw ctx.warn(GameText.QUIZ_EMPTY_RESPONSE);
         try {
             QuizData data = JsonUtils.parse(extractJson(ctx, raw), QuizData.class);
             String answer = data.answer() == null
                     ? "" : data.answer().trim().toUpperCase(Locale.ROOT);
             String question = data.question() == null ? "" : data.question().trim();
             if (!answer.matches("[A-Z]") || question.isEmpty())
-                throw CmdException.warn(GameText.QUIZ_MALFORMED_RESPONSE.of(ctx.language()));
+                throw ctx.warn(GameText.QUIZ_MALFORMED_RESPONSE);
             int timeout = Math.clamp(data.timeout(), MIN_TIMEOUT, MAX_TIMEOUT);
             return new QuizData(answer, timeout, question);
         } catch (BotException e) {
-            throw CmdException.warn(GameText.QUIZ_MALFORMED_RESPONSE.of(ctx.language()));
+            throw ctx.warn(GameText.QUIZ_MALFORMED_RESPONSE);
         }
     }
 
     private static String extractJson(CmdContext ctx, String raw) {
         int start = raw.indexOf('{');
-        if (start < 0) throw CmdException.warn(GameText.QUIZ_MALFORMED_RESPONSE.of(ctx.language()));
+        if (start < 0) throw ctx.warn(GameText.QUIZ_MALFORMED_RESPONSE);
         return raw.substring(start);
     }
 

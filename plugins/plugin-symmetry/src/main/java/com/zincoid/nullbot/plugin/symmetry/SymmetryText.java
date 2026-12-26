@@ -1,14 +1,16 @@
 package com.zincoid.nullbot.plugin.symmetry;
 
-import com.zincoid.nullbot.core.platform.persistence.enums.Language;
-
-import java.util.Locale;
+import com.zincoid.nullbot.core.module.i18n.LocalizedText;
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
 
 /**
  * Symmetry 插件文案：中文与英文成对保存。
  * <p>Symmetry plugin texts: Chinese and English stored in pairs.</p>
  */
-public enum SymmetryText {
+@Getter
+@RequiredArgsConstructor
+public enum SymmetryText implements LocalizedText {
 
     NO_IMAGE_IN_REPLY("引用中没有图片", "No image in the reply"),
     MISSING_SOURCE("缺少图片引用/ID/@用户", "Missing image reply, id, or mention"),
@@ -19,32 +21,4 @@ public enum SymmetryText {
 
     private final String zh;
     private final String en;
-
-    SymmetryText(String zh, String en) {
-        this.zh = zh;
-        this.en = en;
-    }
-
-    /**
-     * 按语言选择文案。
-     * <p>Selects the text for the given language.</p>
-     *
-     * @param language the reply language
-     * @return the localized text
-     */
-    public String of(Language language) {
-        return language == Language.EN ? en : zh;
-    }
-
-    /**
-     * 按语言选择文案并填充参数。
-     * <p>Selects the text for the given language and fills its arguments.</p>
-     *
-     * @param language the reply language
-     * @param args     the format arguments
-     * @return the localized text
-     */
-    public String of(Language language, Object... args) {
-        return String.format(Locale.ROOT, of(language), args);
-    }
 }
