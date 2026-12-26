@@ -93,6 +93,8 @@ public final class ShiroMapper {
     }
 
     private static MsgSegment.Raw raw(ArrayMsg msg) {
-        return new MsgSegment.Raw(String.valueOf(msg.getType()), msg.toCQCode());
+        String type = msg.getRawType();
+        String data = msg.getData() == null ? null : msg.toCQCode();
+        return new MsgSegment.Raw(type == null ? "unknown" : type, data);
     }
 }
